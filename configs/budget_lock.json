@@ -1,0 +1,23 @@
+{
+ "locked_utc": "2026-11-10T21:22:59+00:00",
+ "E": 200,
+ "S": {
+  "R-A": 5,
+  "R-B": 5,
+  "V-A": 5,
+  "V-B": 5,
+  "R-Bm": 5,
+  "V-Bm": 5,
+  "V-A-long": 3
+ },
+ "T_max_hours": 700.0,
+ "selection": "full",
+ "note": "DV13: E=200, S=5 in all cells, T_max=700.0 h (see docs/deviations.md)",
+ "micro_batch_recipe_B": {
+  "resnet18": null,
+  "vit": null
+ },
+ "estimate_upper_hours": 4336.625922203494,
+ "estimate_central_hours": 664.5163910586549,
+ "rule": "docs/deviations.md DV13"
+}

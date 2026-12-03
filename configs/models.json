@@ -1,0 +1,10 @@
+{
+ "resnet18": {},
+ "vit": {
+  "depth": 9,
+  "width": 320,
+  "patch": 4,
+  "head_dim": 64,
+  "mlp_ratio": 4
+ }
+}

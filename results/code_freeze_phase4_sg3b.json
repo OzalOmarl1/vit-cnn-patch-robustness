@@ -1,0 +1,19 @@
+{
+ "name": "phase4_sg3b",
+ "commit": "774930515eeec859942dcc21a38e4a49566515fb",
+ "files": {
+  "scripts/phase4_sg3b.py": "cbd568529eb707548ac85513db90ff8840f20d1b17c03bdb047c77108f3960b7"
+ },
+ "environment": {
+  "python": "3.12.15",
+  "packages": {
+   "torch": "2.15.0+cu132",
+   "torchvision": "0.29.2+cu132",
+   "numpy": "2.5.4"
+  },
+  "installed_sha256": "3a6b22b9bdcdb1584bfe39011d08dd71f0de985508373f7d781b03a4e0f48fab",
+  "cuda": "13.2",
+  "cudnn": 92600
+ },
+ "utc": "2026-11-28T05:54:14+00:00"
+}

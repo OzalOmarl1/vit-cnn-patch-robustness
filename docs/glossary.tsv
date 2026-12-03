@@ -1,0 +1,84 @@
+tr	en	note
+yama saldırısı	adversarial patch attack	Görüntünün küçük, bitişik bir bölgesinin piksel değerlerinin tamamen değiştirildiği saldırı.
+adversarial yama	adversarial patch
+dayanıklı doğruluk	robust accuracy	Saldırı altında doğru sınıflanan örnek oranı.
+saldırı başarı oranı	attack success rate (ASR)	Başlangıçta doğru sınıflanan örneklerden saldırı sonrası yanlış sınıflananların oranı.
+kandırma oranı	fooling rate (FR)	Gu ve ark.'nın kullandığı, ASR'ye benzer ölçü.
+temiz doğruluk	clean accuracy
+eğitim tarifi	training recipe	Optimizer, LR planı, augmentation, regularization ve epoch sayısının bütünü.
+mimari	architecture
+ana etki	main effect	2x2 tasarımda bir faktörün diğer faktör üzerinden ortalaması alınmış etkisi.
+etkileşim	interaction	Bir faktörün etkisinin diğer faktörün düzeyine göre değişmesi.
+faktöriyel tasarım	factorial design
+karıştırıcı değişken	confound / confounding variable
+ön kayıt	pre-registration
+token ızgarası	token grid	ViT'in görüntüyü böldüğü yama ızgarası (bizde 4x4 piksellik hücreler, 8x8 token).
+ızgaraya hizalı	grid-aligned
+kaydırılmış (hizasız)	offset / non-aligned
+beyaz kutu	white-box	Saldırganın model ağırlıklarına ve gradyanlara erişimi var.
+kara kutu	black-box	Saldırgan yalnızca çıktıları görür.
+gradyan maskeleme	gradient masking	Gradyanların yanıltıcı olması nedeniyle saldırının olduğundan zayıf görünmesi.
+yeniden başlatma	restart	Saldırının farklı rastgele başlangıçla tekrar çalıştırılması.
+marj kaybı	margin loss (CW-style)	Doğru sınıf logiti ile en büyük diğer logit arasındaki fark.
+çapraz entropi	cross-entropy
+bootstrap güven aralığı	bootstrap confidence interval
+iki aşamalı bootstrap	two-stage (hierarchical) bootstrap	Önce eğitim koşuları (seed), sonra değerlendirme görüntüleri yeniden örneklenir.
+güven aralığı	confidence interval (CI)
+etki büyüklüğü	effect size
+çoklu karşılaştırma düzeltmesi	multiple-comparison correction (Bonferroni)
+doğrulama kümesi	validation set	Eğitim kümesinden ayrılır; model ve hiperparametre seçiminde kullanılır.
+test kümesi	test set
+değerlendirme alt kümesi	evaluation subset	Test kümesinden sabit, sınıf dengeli 2.000 görüntü.
+sınıf dengeli	class-stratified
+veri sızıntısı	data leakage
+çift kullanım	dual-use
+sistematik tarama	systematic search
+kartopu taraması	snowballing	Tohum makalelerin atıf yaptığı ve onlara atıf yapan çalışmaların taranması.
+tohum makale	seed paper
+iddia-destek kontrolü	claim-support check
+yenilik	novelty
+öncelik kaybı (aynı işin başkasınca yapılması)	scoop
+sağlamlık / duyarlılık analizi	sensitivity analysis
+keşifsel analiz	exploratory analysis
+doğrulayıcı analiz	confirmatory analysis
+replikasyon	replication
+seed (eğitim tekrarı)	seed / independent training run	Aynı hücrede farklı rastgele başlangıçla bağımsız eğitilen model. 'Tohum makale' (seed paper) ile karıştırılmamalı.
+saldırı gücü teşhisi	attack-strength diagnostics	Adım, restart ve kayıp türü değiştikçe saldırı başarısının nasıl değiştiğinin raporu.
+taban/tavan etkisi	floor/ceiling effect	Tüm koşullarda ölçünün sıfıra veya maksimuma dayanması; farkları görünmez kılar.
+ortak rastgele sayılar	common random numbers (CRN)	Karşılaştırılan çalıştırmalarda aynı rastgele başlangıçların kullanılması; gürültüden gelen farkı azaltır.
+logit ölçeği	logit scale	Oranın log(p/(1−p)) dönüşümü; sınırlı oranlarda tavan/taban etkisini azaltır.
+hata kontrol listesi	bug checklist	Kapı başarısızlığından sonra uygulanan, önceden yazılmış sabit kontrol maddeleri.
+en küçük ilgi çekici etki (δ)	smallest effect size of interest (SESOI)	Bu çalışmada δ = 3 ASR puanı; karar kurallarında kullanılır.
+eşdeğerlik	equivalence	Güven aralığının tamamı (−δ, δ) içindeyse etki ihmal edilebilir sayılır.
+kapı	gate	Faz geçişinden önce sağlanması gereken önceden yazılmış kontrol; başarısızsa DUR.
+basit etki	simple effect	Etkileşim varken bir faktörün diğerinin tek bir düzeyindeki etkisi.
+Welch–Satterthwaite serbestlik derecesi	Welch–Satterthwaite degrees of freedom	Eşit olmayan varyanslı ortalamaların doğrusal birleşimi için yaklaşık serbestlik derecesi.
+en kötü k konum	worst-of-k locations	Görüntü başına k konum denenir; herhangi birinde başarı yeterlidir.
+karma hassasiyet	mixed precision (AMP)	Eğitimde float16 ve float32 işlemlerinin birlikte kullanılması.
+gradyan biriktirme	gradient accumulation	Bellek yetmediğinde birkaç küçük batch'in gradyanlarını toplayıp tek adım atmak.
+belirlenimcilik	determinism	Aynı kod, veri ve tohumla yeniden koşunun aynı sonucu vermesi.
+Holm düzeltmesi	Holm correction	Çoklu karşılaştırmada aile düzeyinde hata oranını sınırlayan sıralı düzeltme yöntemi.
+görüntü dönüştürücü	vision transformer (ViT)	Görüntüyü yamalara bölüp token dizisi olarak işleyen dikkat tabanlı mimari.
+evrişimli sinir ağı	convolutional neural network (CNN)
+tehdit modeli	threat model	Saldırganın neyi bildiği, neyi değiştirebildiği ve amacının tanımı.
+hedefsiz saldırı	untargeted attack	Herhangi bir yanlış sınıf yeterlidir; belirli bir hedef sınıf yoktur.
+veri artırma	data augmentation
+saldırı kalibrasyonu	attack calibration	Adım boyu, adım sayısı ve yeniden başlatma sayısının önceden yazılmış kurallarla seçilmesi.
+adım boyu	step size (α)
+işaret gradyanı	signed gradient	Gradyanın yalnızca işaretini kullanan güncelleme (PGD tarzı).
+yineleme	iterate	Optimizasyonun bir ara adımındaki yama.
+yerleşim	placement	Yamanın token ızgarasına göre konumu (hizalı veya kaydırılmış).
+geçerlilik kapısı	validity gate	Saldırının yeterince güçlü ve sayısal olarak sağlam olduğunu denetleyen önceden yazılmış kontrol (G1–G6).
+rastgele arama	random search	Gradyan kullanmayan, sorgu tabanlı arama; yalnızca gradyan maskeleme kontrolü olarak kullanılır.
+gürültü kontrolü	random-noise control	Optimize edilmemiş rastgele yamalarla elde edilen başarı oranı.
+doğal örtme	natural occlusion	Başka bir görüntüden alınan doğal bir bölgeyle örtme (adversarial değil).
+karşıtlık	contrast	Hücre ortalamalarının ağırlıklı doğrusal birleşimi (ör. ana etki, etkileşim).
+karar etiketi	decision label	Ön kayıtlı kurala göre verilen sonuç etiketi (ör. EŞDEĞER, SONUÇSUZ).
+sapma	deviation	Dondurulmuş ön kayıttan tarihli ve gerekçeli ayrılma (docs/deviations.md).
+netleştirme	clarification	Ön kayıtta açık kalan bir uygulama ayrıntısının, kuralı değiştirmeden tanımlanması.
+kod dondurma	code freeze	Belirli bir fazdan önce kodun commit'lenip hash'inin kaydedilmesi; sonraki değişiklik sapmadır.
+erken durdurma	early stopping
+görev oranı kısıcısı	duty-cycle throttle	GPU işinden sonra boşta bekleme ekleyen kısıcı; hesabı değiştirmez.
+değerlendirme düzeneği	evaluation harness	Modelleri önceden tanımlı saldırı ve ölçülerle değerlendiren kod.
+dağılım dışı	out-of-distribution (OOD)
+yaygın bozulmalar	common corruptions	Bulanıklık, gürültü, hava etkisi gibi doğal görüntü bozulmaları.

@@ -1,0 +1,156 @@
+{
+ "train_py_sha256": "1bd8ceb54e00ac9f0d009ce2cd7e8e1405e9cef5d362efe5bd2d7ee9e9d816db",
+ "git_head": "d063c23460fd919d6542e47615d7c184aaf24610",
+ "files": {
+  "src/vitcnn/__init__.py": "82f2af537478502391732ecc223c5a873595c2e99c458c4b5079ef5df110b5e7",
+  "src/vitcnn/train.py": "1bd8ceb54e00ac9f0d009ce2cd7e8e1405e9cef5d362efe5bd2d7ee9e9d816db",
+  "src/vitcnn/recipes.py": "13cf29a7e759c45f13175e0a1783ea48a99c0d0fcfcc02b27c6455c346bb7533",
+  "src/vitcnn/models.py": "f8f5af44b08a04db849ad073bfafe35e529a1d98fd658910393d6b3e60d2513f",
+  "src/vitcnn/data.py": "4e6b30c7f5e5d4149654f611201d879d2caead8711a95832564d695253eab3b1",
+  "src/vitcnn/seeding.py": "01a99b7677c8b7931c574935a087e55f6209d050de62ede5c6de7294b418bd63",
+  "src/vitcnn/provenance.py": "874283ee979ff6c34f2963cfa2bae75e96c18f64401a47bff9fa6404007565ff",
+  "src/vitcnn/throttle.py": "93296584bc7ba4b3216908803f1d42086c1dd197c10216415b135320378ee398",
+  "scripts/train_one.py": "162a3db3d58a0c4e359491cb5a6bd9e939f612ceddc35b9218638df952d952cd",
+  "scripts/phase1.py": "6169ae1ca75540d5b1300ac999b7e89a5e113b7467deb1542332c09ba5b9a754",
+  "configs/normalization.json": "3bd6778c18c47c9337db50bea24012fb45af964fe4c0e005b08a444d09792eca",
+  "configs/models.json": "e0e194a9583e937f61f670b2ff70953c454518408b4183d855ace17140a25c1c",
+  "configs/seeds.json": "acbfed924549f3eb9cf8461da2441b6acdc9949a0dcc9e8d857c611479fc7c22",
+  "configs/split_indices.json": "588569f3dbdeb2c5bacb7099e537d179c1c9ecf770851f6e4d0d861b5d8fe800",
+  "configs/budget_lock.json": "d34e7a9c5d3a78318036037bf27f34ddb21abe3c9df44281fac8830737583ae5",
+  "scripts/phase3.py": "607553a66a2096b6fc8303f2bf755f671c6534681381be15deb17db9895251a8"
+ },
+ "environment": {
+  "python": "3.12.15",
+  "packages": {
+   "torch": "2.15.0+cu132",
+   "torchvision": "0.29.2+cu132",
+   "numpy": "2.5.4"
+  },
+  "installed_sha256": "3a6b22b9bdcdb1584bfe39011d08dd71f0de985508373f7d781b03a4e0f48fab",
+  "cuda": "13.2",
+  "cudnn": 92600
+ },
+ "frozen_files_committed": true,
+ "env": {
+  "VITCNN_DUTY": "1",
+  "OMP_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": "1"
+ },
+ "cells": {
+  "R-A": {
+   "exit_codes": [
+    0,
+    0,
+    0
+   ],
+   "old_vs_new_history_equal": true,
+   "phase1_history_2ep": [
+    {
+     "train_loss": 1.9634256824808582,
+     "val_clean_acc": 0.376,
+     "skipped_steps_total": 1,
+     "lr_end": 0.09999386672073902
+    },
+    {
+     "train_loss": 1.480693762798255,
+     "val_clean_acc": 0.4677142857142857,
+     "skipped_steps_total": 1,
+     "lr_end": 0.0999753982530076
+    }
+   ],
+   "new_history_2ep": [
+    {
+     "train_loss": 1.9634256824808582,
+     "val_clean_acc": 0.376,
+     "skipped_steps_total": 1,
+     "lr_end": 0.09999386672073902
+    },
+    {
+     "train_loss": 1.480693762798255,
+     "val_clean_acc": 0.4677142857142857,
+     "skipped_steps_total": 1,
+     "lr_end": 0.0999753982530076
+    }
+   ],
+   "resume_weights_bitwise_equal": true,
+   "resume_weights_linf": 0.0,
+   "resume_history_equal": true,
+   "resume_state_equal": {
+    "opt": true,
+    "scaler": true,
+    "rng": true,
+    "step": true
+   },
+   "resume_segments": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "segments_recorded": true,
+   "pass": true
+  },
+  "V-B": {
+   "exit_codes": [
+    0,
+    0,
+    0
+   ],
+   "old_vs_new_history_equal": true,
+   "phase1_history_2ep": [
+    {
+     "train_loss": 2.2662327207367996,
+     "val_clean_acc": 0.2377142857142857,
+     "skipped_steps_total": 0,
+     "lr_end": 0.0001
+    },
+    {
+     "train_loss": 2.2338337514592315,
+     "val_clean_acc": 0.30257142857142855,
+     "skipped_steps_total": 0,
+     "lr_end": 0.0002
+    }
+   ],
+   "new_history_2ep": [
+    {
+     "train_loss": 2.2662327207367996,
+     "val_clean_acc": 0.2377142857142857,
+     "skipped_steps_total": 0,
+     "lr_end": 0.0001
+    },
+    {
+     "train_loss": 2.2338337514592315,
+     "val_clean_acc": 0.30257142857142855,
+     "skipped_steps_total": 0,
+     "lr_end": 0.0002
+    }
+   ],
+   "resume_weights_bitwise_equal": true,
+   "resume_weights_linf": 0.0,
+   "resume_history_equal": true,
+   "resume_state_equal": {
+    "opt": true,
+    "scaler": true,
+    "rng": true,
+    "step": true
+   },
+   "resume_segments": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "segments_recorded": true,
+   "pass": true
+  }
+ },
+ "pass": true
+}

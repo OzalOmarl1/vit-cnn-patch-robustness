@@ -1,0 +1,229 @@
+{
+ "runs": [
+  {
+   "cell": "R-A",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "phase3/train/R-A/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.9522857142857143,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-B",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "phase3/train/R-B/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.9582857142857143,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-B",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "phase3/train/V-B/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.8834285714285715,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-Bm",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "phase3/train/R-Bm/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.9528571428571428,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-Bm",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "phase3/train/V-Bm/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.8922857142857142,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-A",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "phase3/train/R-A/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.9511428571428572,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-B",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "phase3/train/R-B/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.9557142857142857,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-B",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "phase3/train/V-B/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.886,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-Bm",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "phase3/train/R-Bm/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.9551428571428572,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-Bm",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "phase3/train/V-Bm/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.89,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-A",
+   "slot": 4,
+   "seed_index": 4,
+   "run_id": "phase3/train/R-A/s4",
+   "status": "done",
+   "final_val_clean_acc": 0.9497142857142857,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-B",
+   "slot": 4,
+   "seed_index": 4,
+   "run_id": "phase3/train/R-B/s4",
+   "status": "done",
+   "final_val_clean_acc": 0.9545714285714286,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-A",
+   "slot": 4,
+   "seed_index": 4,
+   "run_id": "phase3/train/V-A/s4",
+   "status": "done",
+   "final_val_clean_acc": 0.8051428571428572,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-B",
+   "slot": 4,
+   "seed_index": 4,
+   "run_id": "phase3/train/V-B/s4",
+   "status": "done",
+   "final_val_clean_acc": 0.8902857142857142,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-Bm",
+   "slot": 4,
+   "seed_index": 4,
+   "run_id": "phase3/train/R-Bm/s4",
+   "status": "done",
+   "final_val_clean_acc": 0.9565714285714285,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-Bm",
+   "slot": 4,
+   "seed_index": 4,
+   "run_id": "phase3/train/V-Bm/s4",
+   "status": "done",
+   "final_val_clean_acc": 0.8977142857142857,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-A",
+   "slot": 5,
+   "seed_index": 5,
+   "run_id": "phase3/train/R-A/s5",
+   "status": "done",
+   "final_val_clean_acc": 0.952,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-B",
+   "slot": 5,
+   "seed_index": 5,
+   "run_id": "phase3/train/R-B/s5",
+   "status": "done",
+   "final_val_clean_acc": 0.9534285714285714,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-A",
+   "slot": 5,
+   "seed_index": 5,
+   "run_id": "phase3/train/V-A/s5",
+   "status": "done",
+   "final_val_clean_acc": 0.7862857142857143,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-B",
+   "slot": 5,
+   "seed_index": 5,
+   "run_id": "phase3/train/V-B/s5",
+   "status": "done",
+   "final_val_clean_acc": 0.8877142857142857,
+   "broken_reason": null
+  },
+  {
+   "cell": "R-Bm",
+   "slot": 5,
+   "seed_index": 5,
+   "run_id": "phase3/train/R-Bm/s5",
+   "status": "done",
+   "final_val_clean_acc": 0.9542857142857143,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-Bm",
+   "slot": 5,
+   "seed_index": 5,
+   "run_id": "phase3/train/V-Bm/s5",
+   "status": "done",
+   "final_val_clean_acc": 0.8914285714285715,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-A-long",
+   "slot": 1,
+   "seed_index": 1,
+   "run_id": "phase3/train/V-A-long/s1",
+   "status": "done",
+   "final_val_clean_acc": 0.8062857142857143,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-A-long",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "phase3/train/V-A-long/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.7994285714285714,
+   "broken_reason": null
+  },
+  {
+   "cell": "V-A-long",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "phase3/train/V-A-long/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.7974285714285714,
+   "broken_reason": null
+  }
+ ]
+}
