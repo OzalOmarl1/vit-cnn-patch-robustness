@@ -1,0 +1,8 @@
+# Runtime requirements (Phase 0). Install into the project .venv only.
+# torch/torchvision come from the PyTorch CUDA 13.2 wheel index:
+#   python -m pip install -r requirements-torch.txt --index-url https://download.pytorch.org/whl/cu132
+#   python -m pip install -r requirements.txt
+# Exact installed versions are recorded by `pip freeze` in results/env/pip_freeze.txt.
+numpy==2.5.4
+matplotlib==3.11.2
+pyyaml==6.0.3

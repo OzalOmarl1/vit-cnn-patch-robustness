@@ -1,0 +1,12 @@
+{"utc": "2026-11-10T20:22:50+00:00", "kind": "labels", "purpose": "Phase 0: draw the class-balanced 2,000-image test subset (prereg 2.5)"}
+{"utc": "2026-11-25T12:15:17+00:00", "dataset": "cifar100", "kind": "labels", "purpose": "X1: draw the 2,000-image CIFAR-100 test subset (addendum v1 X1, DV28)", "note": "fine labels only"}
+{"utc": "2026-11-26T06:18:18+00:00", "kind": "images", "purpose": "Phase 4: attack evaluation on the DV25 1,000-image test subset"}
+{"utc": "2026-11-26T08:38:13+00:00", "kind": "images", "purpose": "Phase 4: attack evaluation on the DV25 1,000-image test subset"}
+{"utc": "2026-11-26T16:40:16+00:00", "kind": "images", "purpose": "Phase 4: attack evaluation on the DV25 1,000-image test subset"}
+{"utc": "2026-11-27T17:56:26+00:00", "kind": "images", "purpose": "Phase 4: attack evaluation on the DV25 1,000-image test subset"}
+{"utc": "2026-11-28T05:54:14+00:00", "kind": "images", "purpose": "S-G3b: extra restarts r3-r5 at c* (DV27 c)"}
+{"utc": "2026-11-29T01:04:20+00:00", "kind": "images", "purpose": "Phase 4 (DV32 e): full test-set clean accuracy, no attack"}
+{"utc": "2026-11-30T06:13:44+00:00", "dataset": "svhn", "kind": "conversion", "purpose": "X8: convert test_32x32.mat to x8_test.npz (addendum v2 X8.1)", "note": "images+labels decoded, not inspected"}
+{"utc": "2026-11-30T06:13:53+00:00", "dataset": "svhn", "kind": "labels", "purpose": "X8: draw the 1,000-image SVHN test subset (addendum v2 X8.2)", "note": "y array only"}
+{"utc": "2026-12-02T13:06:05+00:00", "dataset": "cifar100", "kind": "images", "purpose": "x1: test evaluation (2000-image subset)", "note": ""}
+{"utc": "2026-12-02T23:35:00+00:00", "dataset": "svhn", "kind": "images", "purpose": "x8: test evaluation (1000-image subset; full-test clean accuracy)", "note": ""}
