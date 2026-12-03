@@ -1,4 +1,0 @@
-# Development / Phase A tools. Install into the project .venv only.
-# Phase A scripts (scripts/littools.py, lit_search.py, verify_refs.py) use the
-# Python standard library only.
-pytest==9.2.0

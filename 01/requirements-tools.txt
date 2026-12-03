@@ -1,7 +1,0 @@
-# Tools environment (.venv-tools/, separate from the frozen training .venv)
-# Used by scripts/thermal_guard.py and scripts/x8_convert_svhn.py (numpy, scipy; DV29);
-# never installed into .venv because the training code freeze fingerprints the installed packages.
-psutil==7.2.2
-pytest==9.2.0
-numpy==2.5.4
-scipy==1.18.1
