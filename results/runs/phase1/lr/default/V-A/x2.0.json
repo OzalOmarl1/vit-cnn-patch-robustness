@@ -1,0 +1,84 @@
+{
+ "config": {
+  "run_id": "phase1/lr/default/V-A/x2.0",
+  "arch": "vit",
+  "recipe": "A",
+  "seed": 2758408019,
+  "epochs": 50,
+  "lr_mult": 2.0,
+  "warmup_epochs": null,
+  "mode": "default",
+  "micro_batch": null,
+  "vit_depth": 9,
+  "vit_width": 320,
+  "mean": [
+   0.49132508187486373,
+   0.48203880668778876,
+   0.4464080502122654
+  ],
+  "std": [
+   0.24710000278774866,
+   0.24358436235789457,
+   0.2615487155570741
+  ],
+  "save_checkpoints": false,
+  "stop_after_epochs": null,
+  "kind": "pilot"
+ },
+ "recipe": {
+  "name": "A",
+  "optimizer": "sgd",
+  "base_lr": 0.1,
+  "batch": 128,
+  "weight_decay": 0.0005,
+  "warmup_epochs": 0,
+  "randaugment": false,
+  "mix": "none",
+  "mixup_alpha": 0.0,
+  "cutmix_alpha": 0.0,
+  "mix_switch_prob": 0.0,
+  "label_smoothing": 0.0
+ },
+ "status": "broken",
+ "broken_reason": "nonfinite_loss",
+ "final_val_clean_acc": 0.1,
+ "nonfinite_steps": 305,
+ "skipped_steps": 166,
+ "steps_per_epoch": 351,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": NaN,
+   "val_clean_acc": 0.1,
+   "epoch_train_seconds": 29.43581609998364,
+   "lr_end": 0.1998037952451255,
+   "skipped_steps_total": 166
+  }
+ ],
+ "git_head": "f372fe76107efa6314f34f179dfa626da53f2293",
+ "torch": "2.15.0+cu132",
+ "cuda": "13.2",
+ "peak_mem_bytes": 1183308800,
+ "wall_seconds": 31.00139540003147,
+ "throttle": {
+  "duty": 1.0,
+  "paused_seconds_this_process": 0.0
+ },
+ "code_freeze": {
+  "name": "phase1_training",
+  "commit": "718fd5dec5a09f57bd24c1d273f6acccc0f8511a",
+  "head": "f372fe76107efa6314f34f179dfa626da53f2293",
+  "files_sha256": "2130c2e119445995b13f251d2ff60daaa0bc00d0a242b5646696cdd329eca86d",
+  "environment": {
+   "python": "3.12.15",
+   "packages": {
+    "torch": "2.15.0+cu132",
+    "torchvision": "0.29.2+cu132",
+    "numpy": "2.5.4"
+   },
+   "installed_sha256": "3a6b22b9bdcdb1584bfe39011d08dd71f0de985508373f7d781b03a4e0f48fab",
+   "cuda": "13.2",
+   "cudnn": 92600
+  }
+ }
+}

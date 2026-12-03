@@ -1,0 +1,124 @@
+{
+ "resnet18_params": 11173962,
+ "vit_grid": [
+  {
+   "depth": 6,
+   "width": 256,
+   "params": 4771082,
+   "rel_diff": -0.5730178785286723
+  },
+  {
+   "depth": 6,
+   "width": 320,
+   "params": 7438410,
+   "rel_diff": -0.3343086364532115
+  },
+  {
+   "depth": 6,
+   "width": 384,
+   "params": 10695562,
+   "rel_diff": -0.04281382020092783
+  },
+  {
+   "depth": 7,
+   "width": 256,
+   "params": 5560842,
+   "rel_diff": -0.5023392776886122
+  },
+  {
+   "depth": 7,
+   "width": 320,
+   "params": 8671370,
+   "rel_diff": -0.22396639616279346
+  },
+  {
+   "depth": 7,
+   "width": 384,
+   "params": 12470026,
+   "rel_diff": 0.11598965523598523
+  },
+  {
+   "depth": 8,
+   "width": 256,
+   "params": 6350602,
+   "rel_diff": -0.431660676848552
+  },
+  {
+   "depth": 8,
+   "width": 320,
+   "params": 9904330,
+   "rel_diff": -0.11362415587237544
+  },
+  {
+   "depth": 8,
+   "width": 384,
+   "params": 14244490,
+   "rel_diff": 0.2747931306728983
+  },
+  {
+   "depth": 9,
+   "width": 256,
+   "params": 7140362,
+   "rel_diff": -0.36098207600849186
+  },
+  {
+   "depth": 9,
+   "width": 320,
+   "params": 11137290,
+   "rel_diff": -0.0032819155819574113
+  },
+  {
+   "depth": 9,
+   "width": 384,
+   "params": 16018954,
+   "rel_diff": 0.4335966061098114
+  },
+  {
+   "depth": 10,
+   "width": 256,
+   "params": 7930122,
+   "rel_diff": -0.29030347516843175
+  },
+  {
+   "depth": 10,
+   "width": 320,
+   "params": 12370250,
+   "rel_diff": 0.10706032470846062
+  },
+  {
+   "depth": 10,
+   "width": 384,
+   "params": 17793418,
+   "rel_diff": 0.5924000815467244
+  },
+  {
+   "depth": 12,
+   "width": 256,
+   "params": 9509642,
+   "rel_diff": -0.1489462734883115
+  },
+  {
+   "depth": 12,
+   "width": 320,
+   "params": 14836170,
+   "rel_diff": 0.32774480528929667
+  },
+  {
+   "depth": 12,
+   "width": 384,
+   "params": 21342346,
+   "rel_diff": 0.9100070324205506
+  }
+ ],
+ "selected": {
+  "depth": 9,
+  "width": 320,
+  "params": 11137290,
+  "rel_diff": -0.0032819155819574113
+ },
+ "flops_forward_per_image": {
+  "resnet18": 1110845440,
+  "vit": 1488340480
+ },
+ "rule": "closest parameter count to ResNet-18 within +-15 %, ties -> shallower (prereg 2.2)"
+}

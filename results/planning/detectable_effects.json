@@ -1,0 +1,58 @@
+{
+ "note": "planning statement, not a result; image variance ignored (prereg 5.4)",
+ "sigma_sd_pt": 2.8513591721441585,
+ "sigma_ci95_pt": [
+  1.4845837243043525,
+  17.92003592131622
+ ],
+ "sigma_source": "V-A seeds 1-3 only; equal sigma assumed in all cells (DV11)",
+ "confirmatory_equivalence_unreachable": [
+  "main effect (H1 arch, H2 recipe)",
+  "interaction (H3)"
+ ],
+ "S": 5,
+ "rows": [
+  {
+   "family": "confirmatory H1-H3 (Bonferroni, 3)",
+   "contrast": "main effect (H1 arch, H2 recipe)",
+   "ci_level_pct": 98.33,
+   "seeds_per_cell": 5,
+   "ci_halfwidth_pt": 3.41,
+   "mde80_pt": 4.51,
+   "equivalence_reachable_at_delta3": false,
+   "max_sigma_for_equivalence_at_delta3": 2.51,
+   "mde80_pt_at_sigma_ci95": [
+    2.35,
+    28.35
+   ]
+  },
+  {
+   "family": "confirmatory H1-H3 (Bonferroni, 3)",
+   "contrast": "interaction (H3)",
+   "ci_level_pct": 98.33,
+   "seeds_per_cell": 5,
+   "ci_halfwidth_pt": 6.82,
+   "mde80_pt": 9.02,
+   "equivalence_reachable_at_delta3": false,
+   "max_sigma_for_equivalence_at_delta3": 1.25,
+   "mde80_pt_at_sigma_ci95": [
+    4.7,
+    56.7
+   ]
+  },
+  {
+   "family": "secondary H4 (95%)",
+   "contrast": "CutMix contrast (H4, Delta_cm)",
+   "ci_level_pct": 95.0,
+   "seeds_per_cell": 5,
+   "ci_halfwidth_pt": 2.7,
+   "mde80_pt": 3.81,
+   "equivalence_reachable_at_delta3": true,
+   "max_sigma_for_equivalence_at_delta3": 3.16,
+   "mde80_pt_at_sigma_ci95": [
+    1.98,
+    23.92
+   ]
+  }
+ ]
+}

@@ -1,0 +1,335 @@
+{
+ "epoch_seconds_slower_mode": {
+  "resnet18/A": 23.054558000003453,
+  "resnet18/B": 53.23806559998775,
+  "vit/A": 32.72318810003344,
+  "vit/B": 68.84997989999829
+ },
+ "attack_step_seconds_slower_mode": {
+  "resnet18": 0.2087265499867499,
+  "vit": 0.26350130001083016
+ },
+ "T_max_hours_rule": 336.0,
+ "table": {
+  "E200_full": {
+   "E": 200,
+   "S": {
+    "R-A": 5,
+    "R-B": 5,
+    "V-A": 5,
+    "V-B": 5,
+    "R-Bm": 5,
+    "V-Bm": 5
+   },
+   "upper": {
+    "train_main": 83.32051030555805,
+    "lr_grid": 16.66410206111161,
+    "determinism_gate": 3.8249988833332385,
+    "va_long_train": 10.907729366677813,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 3499.5207333316407,
+    "s1_upper_bound": 314.81856666505337,
+    "noise_controls": 0.6296371333301067,
+    "total_hours": 4336.625922203494
+   },
+   "central_info_only": {
+    "train_main": 83.32051030555805,
+    "lr_grid": 16.66410206111161,
+    "determinism_gate": 3.8249988833332385,
+    "va_long_train": 10.907729366677813,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 419.94248799979687,
+    "s1_upper_bound": 37.778227999806404,
+    "noise_controls": 0.188891139999032,
+    "total_hours": 664.5163910586549
+   }
+  },
+  "E200_fallback1": {
+   "E": 200,
+   "S": {
+    "R-A": 5,
+    "R-B": 5,
+    "V-A": 5,
+    "V-B": 5,
+    "R-Bm": 3,
+    "V-Bm": 3
+   },
+   "upper": {
+    "train_main": 69.7551719166707,
+    "lr_grid": 16.66410206111161,
+    "determinism_gate": 3.8249988833332385,
+    "va_long_train": 10.907729366677813,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 3079.762644444903,
+    "s1_upper_bound": 272.8427577763796,
+    "noise_controls": 0.5456855155527591,
+    "total_hours": 3861.242734421418
+   },
+   "central_info_only": {
+    "train_main": 69.7551719166707,
+    "lr_grid": 16.66410206111161,
+    "determinism_gate": 3.8249988833332385,
+    "va_long_train": 10.907729366677813,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 369.57151733338833,
+    "s1_upper_bound": 32.74113093316555,
+    "noise_controls": 0.16370565466582776,
+    "total_hours": 595.5177994513849
+   }
+  },
+  "E200_fallback2": {
+   "E": 200,
+   "S": {
+    "R-A": 3,
+    "R-B": 3,
+    "V-A": 3,
+    "V-B": 3,
+    "R-Bm": 3,
+    "V-Bm": 3
+   },
+   "upper": {
+    "train_main": 49.992306183334826,
+    "lr_grid": 16.66410206111161,
+    "determinism_gate": 3.8249988833332385,
+    "va_long_train": 10.907729366677813,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 2240.2464666714272,
+    "s1_upper_bound": 188.89113999903202,
+    "noise_controls": 0.377782279998064,
+    "total_hours": 2917.844169901704
+   },
+   "central_info_only": {
+    "train_main": 49.992306183334826,
+    "lr_grid": 16.66410206111161,
+    "determinism_gate": 3.8249988833332385,
+    "va_long_train": 10.907729366677813,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 268.82957600057125,
+    "s1_upper_bound": 22.666936799883842,
+    "noise_controls": 0.1133346839994192,
+    "total_hours": 464.88842728128384
+   }
+  },
+  "E150_full": {
+   "E": 150,
+   "S": {
+    "R-A": 5,
+    "R-B": 5,
+    "V-A": 5,
+    "V-B": 5,
+    "R-Bm": 5,
+    "V-Bm": 5
+   },
+   "upper": {
+    "train_main": 62.49038272916854,
+    "lr_grid": 12.331435525222592,
+    "determinism_gate": 2.8304991736665963,
+    "va_long_train": 8.18079702500836,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 3499.5207333316407,
+    "s1_upper_bound": 314.81856666505337,
+    "noise_controls": 0.6296371333301067,
+    "total_hours": 4307.74169603988
+   },
+   "central_info_only": {
+    "train_main": 62.49038272916854,
+    "lr_grid": 12.331435525222592,
+    "determinism_gate": 2.8304991736665963,
+    "va_long_train": 8.18079702500836,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 419.94248799979687,
+    "s1_upper_bound": 37.778227999806404,
+    "noise_controls": 0.188891139999032,
+    "total_hours": 635.6321648950402
+   }
+  },
+  "E150_fallback1": {
+   "E": 150,
+   "S": {
+    "R-A": 5,
+    "R-B": 5,
+    "V-A": 5,
+    "V-B": 5,
+    "R-Bm": 3,
+    "V-Bm": 3
+   },
+   "upper": {
+    "train_main": 52.31637893750303,
+    "lr_grid": 12.331435525222592,
+    "determinism_gate": 2.8304991736665963,
+    "va_long_train": 8.18079702500836,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 3079.762644444903,
+    "s1_upper_bound": 272.8427577763796,
+    "noise_controls": 0.5456855155527591,
+    "total_hours": 3835.7498428550252
+   },
+   "central_info_only": {
+    "train_main": 52.31637893750303,
+    "lr_grid": 12.331435525222592,
+    "determinism_gate": 2.8304991736665963,
+    "va_long_train": 8.18079702500836,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 369.57151733338833,
+    "s1_upper_bound": 32.74113093316555,
+    "noise_controls": 0.16370565466582776,
+    "total_hours": 570.0249078849921
+   }
+  },
+  "E150_fallback2": {
+   "E": 150,
+   "S": {
+    "R-A": 3,
+    "R-B": 3,
+    "V-A": 3,
+    "V-B": 3,
+    "R-Bm": 3,
+    "V-Bm": 3
+   },
+   "upper": {
+    "train_main": 37.49422963750112,
+    "lr_grid": 12.331435525222592,
+    "determinism_gate": 2.8304991736665963,
+    "va_long_train": 8.18079702500836,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 2240.2464666714272,
+    "s1_upper_bound": 188.89113999903202,
+    "noise_controls": 0.377782279998064,
+    "total_hours": 2897.2919947686455
+   },
+   "central_info_only": {
+    "train_main": 37.49422963750112,
+    "lr_grid": 12.331435525222592,
+    "determinism_gate": 2.8304991736665963,
+    "va_long_train": 8.18079702500836,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 268.82957600057125,
+    "s1_upper_bound": 22.666936799883842,
+    "noise_controls": 0.1133346839994192,
+    "total_hours": 444.336252148225
+   }
+  },
+  "E100_full": {
+   "E": 100,
+   "S": {
+    "R-A": 5,
+    "R-B": 5,
+    "V-A": 5,
+    "V-B": 5,
+    "R-Bm": 5,
+    "V-Bm": 5
+   },
+   "upper": {
+    "train_main": 41.66025515277902,
+    "lr_grid": 8.332051030555805,
+    "determinism_gate": 1.9124994416666192,
+    "va_long_train": 5.453864683338907,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 3499.5207333316407,
+    "s1_upper_bound": 314.81856666505337,
+    "noise_controls": 0.6296371333301067,
+    "total_hours": 4279.267251895154
+   },
+   "central_info_only": {
+    "train_main": 41.66025515277902,
+    "lr_grid": 8.332051030555805,
+    "determinism_gate": 1.9124994416666192,
+    "va_long_train": 5.453864683338907,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 419.94248799979687,
+    "s1_upper_bound": 37.778227999806404,
+    "noise_controls": 0.188891139999032,
+    "total_hours": 607.1577207503145
+   }
+  },
+  "E100_fallback1": {
+   "E": 100,
+   "S": {
+    "R-A": 5,
+    "R-B": 5,
+    "V-A": 5,
+    "V-B": 5,
+    "R-Bm": 3,
+    "V-Bm": 3
+   },
+   "upper": {
+    "train_main": 34.87758595833535,
+    "lr_grid": 8.332051030555805,
+    "determinism_gate": 1.9124994416666192,
+    "va_long_train": 5.453864683338907,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 3079.762644444903,
+    "s1_upper_bound": 272.8427577763796,
+    "noise_controls": 0.5456855155527591,
+    "total_hours": 3810.666733307521
+   },
+   "central_info_only": {
+    "train_main": 34.87758595833535,
+    "lr_grid": 8.332051030555805,
+    "determinism_gate": 1.9124994416666192,
+    "va_long_train": 5.453864683338907,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 369.57151733338833,
+    "s1_upper_bound": 32.74113093316555,
+    "noise_controls": 0.16370565466582776,
+    "total_hours": 544.9417983374882
+   }
+  },
+  "E100_fallback2": {
+   "E": 100,
+   "S": {
+    "R-A": 3,
+    "R-B": 3,
+    "V-A": 3,
+    "V-B": 3,
+    "R-Bm": 3,
+    "V-Bm": 3
+   },
+   "upper": {
+    "train_main": 24.996153091667413,
+    "lr_grid": 8.332051030555805,
+    "determinism_gate": 1.9124994416666192,
+    "va_long_train": 5.453864683338907,
+    "phase2_attack": 406.9396444567893,
+    "phase4_attack": 2240.2464666714272,
+    "s1_upper_bound": 188.89113999903202,
+    "noise_controls": 0.377782279998064,
+    "total_hours": 2877.149601654475
+   },
+   "central_info_only": {
+    "train_main": 24.996153091667413,
+    "lr_grid": 8.332051030555805,
+    "determinism_gate": 1.9124994416666192,
+    "va_long_train": 5.453864683338907,
+    "phase2_attack": 91.88944330237184,
+    "phase4_attack": 268.82957600057125,
+    "s1_upper_bound": 22.666936799883842,
+    "noise_controls": 0.1133346839994192,
+    "total_hours": 424.1938590340551
+   }
+  }
+ },
+ "lock": {
+  "locked_utc": "2026-11-10T21:22:59+00:00",
+  "E": 200,
+  "S": {
+   "R-A": 5,
+   "R-B": 5,
+   "V-A": 5,
+   "V-B": 5,
+   "R-Bm": 5,
+   "V-Bm": 5,
+   "V-A-long": 3
+  },
+  "T_max_hours": 700.0,
+  "selection": "full",
+  "note": "DV13: E=200, S=5 in all cells, T_max=700.0 h (see docs/deviations.md)",
+  "micro_batch_recipe_B": {
+   "resnet18": null,
+   "vit": null
+  },
+  "estimate_upper_hours": 4336.625922203494,
+  "estimate_central_hours": 664.5163910586549,
+  "rule": "docs/deviations.md DV13"
+ }
+}
