@@ -1,0 +1,730 @@
+% Source of the English TMLR manuscript. Do not type numbers here: every result is a double-brace key
+% placeholder filled from results/ by scripts/build_papers.py (CLAUDE.md rule 2).
+% Comments "% C.." name the supporting row of docs/claim_support.tsv.
+\documentclass[10pt]{article}
+\usepackage{tmlr}            % anonymous submission; [preprint] or [accepted] only after review
+\input{math_commands.tex}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{array}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\newcommand{\pending}[1]{\colorbox{red!12}{\textcolor{red!70!black}{\scriptsize\sffamily[#1]}}}
+\newcommand{\dA}{\Delta_{\mathrm{arch}}}
+\newcommand{\hdA}{\hat{\Delta}_{\mathrm{arch}}}
+\newcommand{\dR}{\Delta_{\mathrm{rec}}}
+\newcommand{\hdR}{\hat{\Delta}_{\mathrm{rec}}}
+\newcommand{\dI}{\Delta_{\mathrm{int}}}
+\newcommand{\hdI}{\hat{\Delta}_{\mathrm{int}}}
+\newcommand{\dC}{\Delta_{\mathrm{cm}}}
+\newcommand{\hdC}{\hat{\Delta}_{\mathrm{cm}}}
+\newcommand{\dL}{\Delta_{\mathrm{align}}}
+\newcommand{\hdL}{\hat{\Delta}_{\mathrm{align}}}
+
+\title{Is ViT Really More Robust to Adversarial Patches Than CNNs?\\A Training-Recipe-Controlled Study}
+\author{\name Anonymous authors}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Published comparisons disagree on whether vision transformers (ViTs) are more robust than convolutional
+networks (CNNs) to adversarial patches, and the compared models were usually trained with different
+recipes. We separate the two factors with a pre-registered $2\times2$ factorial study on CIFAR-10:
+ResNet-18 versus a parameter-matched ViT, each trained with a CNN-style recipe (A) and a ViT-style
+recipe (B), with {{budget_lock.S}} independently trained models per cell and one calibrated white-box
+patch attack. With the recipe held fixed, the ViT was more vulnerable: the architecture main effect on
+the attack success rate (ASR) was {{p4.H1.theta}} points (98.33\% CI {{p4.H1.ci}}; label
+{{p4.H1.label}}). The ViT-style recipe changed the ASR by
+{{p4.H2.theta}} points on average ({{p4.H2.ci}}; {{p4.H2.label}}), an effect larger than the architecture
+effect. The interaction was {{p4.H3.label}} ({{p4.H3.est}}). When the recipes are not matched, the
+direction reverses: a ViT trained with recipe B had a lower fooling rate than a ResNet trained with recipe
+A ({{p4.gu.VB-RA.est}} points). The recipe can therefore explain why earlier studies disagree. The ViT
+cells also had lower clean accuracy, so every label carries a clean-accuracy flag; the architecture effect
+remained on images that all models classify correctly ({{p4.s2.H1.est}}). Doubling the restarts changed no
+label. In an exploratory check, a smaller step size increased ViT success rates, so the reported ViT
+vulnerability is a lower bound.
+In a pre-registered exploratory analysis, ResNet success fell strongly with the distance of the patch
+from the image centre, whereas ViT success did not depend on location. In exploratory replications with
+three models per cell, the three contrasts had the same direction on CIFAR-100 and on SVHN (without
+horizontal flips; interaction at the 95\% level, on the ASR scale). On SVHN all three came from a poorly
+trained recipe-A ViT; under recipe B the ViT--ResNet gap was {{x1.simple.VB-RB.est}} points on CIFAR-100
+but not detectable on SVHN ({{x8.simple.VB-RB.est}}). We release the evaluation harness
+and training code, not optimized patches.
+\end{abstract}
+
+% ======================================================================
+\section{Introduction}\label{sec:intro}
+
+Adversarial patches change all pixels inside a small, contiguous image region \citep{brown2017patch}.\footnote{An AI coding assistant was used for implementation, analysis scripts, auditing and
+drafting; see the statement on the use of AI tools before the references. The authors are
+responsible for all content.} They
+are a common way to test how much a classifier depends on local evidence. Since vision transformers
+\citep{dosovitskiy2021vit} became competitive with CNNs such as ResNet \citep{he2016resnet}, several studies
+have asked which family is more robust to such patches. Their answers disagree.
+
+\citet{bai2021transformers} trained a ResNet-50 with a standard CNN recipe and a DeiT-S with a shortened
+DeiT recipe to similar clean accuracy on ImageNet. Against a black-box texture patch attack
+\citep{yang2020patchattack}, DeiT-S was much more robust. % C01, C03, C24
+When they added DeiT-style augmentations to the ResNet-50 recipe, the gap closed and then reversed; CutMix
+gave the largest single gain. % C02
+They concluded that transformers are not more robust to patch attacks once CNNs use transformer
+augmentations. % C05
+\citet{gu2022vitpatch} instead trained ResNets with the same setting as DeiT. % C07
+Under a white-box patch attack, the DeiT models were more vulnerable than the ResNets, although they were
+more robust to naturally corrupted patches. % C06
+\citet{mu2021robustselfattention} compared an ImageNet-pretrained ResNet-50 and DeiT-small on a
+100-class ImageNet subset, with different optimizers for patch adversarial training. The ViT was more
+susceptible to white-box patches both undefended and after patch adversarial training; the authors named
+insufficient hyperparameter tuning for the ViT as a significant possibility. % C43
+\citet{fu2022patchfool} compared officially released models, each trained with its own default recipe, and
+found DeiT models consistently less robust to their Patch-Fool attack. % C11
+\citet{croce2022interplay} used a stronger greedy white-box attack; both ViTs and ResNets were less robust
+than earlier reports suggested, and transformer-based models were not necessarily more vulnerable to
+adversarial patches. % C14, C20, C28
+
+These studies differ in more than one factor at a time: the attack, the patch budget, the metric, the
+placement of the patch relative to the token grid, and the training recipe. % C03, C09, C13, C37
+\citet{gu2022vitpatch} note that robustness differences between models trained with different settings
+cannot be attributed to the architecture alone. % C08
+The recipe is therefore a candidate explanation for the disagreement. Within the literature we searched,
+no single study varies architecture and recipe independently under one patch attack:
+\citet{bai2021transformers} changed the recipe in one direction only (a CNN received transformer
+augmentations) and did not evaluate a ViT trained with a CNN-style recipe. % C02, C04
+In the main text of the five studies we examined most closely we did not find results over several
+independently trained models or uncertainty intervals for the main patch comparison. % C19
+
+We study the question with a $2\times2$ factorial design: architecture (ResNet-18 versus a small ViT with a
+matched parameter count) crossed with training recipe (a CNN-style recipe A versus a ViT-style recipe B).
+All cells are trained from scratch on CIFAR-10 \citep{krizhevsky2009cifar} with the same number of epochs
+and several seeds, and are evaluated with one calibrated white-box patch attack. The design separates the
+architecture main effect, the recipe main effect and their interaction. The analysis plan, decision rules
+and attack calibration rules were pre-registered and frozen before any model was trained
+(Section~\ref{sec:setup}).
+
+\paragraph{Findings.} (i) With the recipe held fixed, the ViT is more vulnerable than the ResNet
+(H1, {{p4.H1.label}}). (ii) On CIFAR-10 the recipe effect is larger than the architecture effect: recipe B lowers the
+ASR of both architectures (H2, {{p4.H2.label}}). (iii) When recipes are not matched, a ViT with the
+ViT-style recipe looks \emph{more} robust than a ResNet with the CNN-style recipe. Both directions reported
+in the literature thus appear in one experiment, and which one is observed depends on the recipe.
+(iv) Within recipe B, CutMix lowers the ASR (H4, {{p4.H4.label}}). (v) Contrary to our prediction, grid
+alignment did not matter more for the ViT (H5, {{p4.H5.label}}). (vi) The conclusions survive doubling the
+restarts, removing the calibration models, changing the smallest effect of interest, and restricting the
+analysis to commonly correct images. The ViT cells have lower clean accuracy; we flag every label and
+report what this flag does and does not allow.
+
+\paragraph{Contributions.} To our knowledge, within the literature we searched
+(Section~\ref{sec:related}, search log in the supplementary material):
+\begin{enumerate}
+\item We measure all four cells of an architecture $\times$ recipe design for adversarial patch robustness
+under one white-box attack, with {{budget_lock.S}} training seeds per cell and interval estimates. This
+includes a ViT trained with a CNN-style recipe, a cell for which we did not find patch results.
+\item We pre-register three confirmatory hypotheses with a smallest effect size of interest and decision
+labels that include equivalence and inconclusive outcomes, and report them as labelled, including the
+validity gates that failed.
+\item We show in one experiment how the recipe can produce both published directions of the ViT--CNN
+comparison.
+\item We report pre-registered exploratory analyses that separate the two families further: the location
+dependence of success and the overlap of broken images.
+\item We release the training code and the evaluation harness, but not optimized patches or trained
+weights (Section~\ref{sec:ethics}).
+\end{enumerate}
+The claims are limited to two concrete models at CIFAR scale (Section~\ref{sec:limitations}).
+\citet{bai2021transformers} asked the main question on ImageNet; our study is a controlled, multi-seed
+complement at a smaller scale, not a replacement. % C01, C02, C05, C24
+
+% ======================================================================
+\section{Related work}\label{sec:related}
+
+\paragraph{ViT versus CNN under adversarial patches.} Four studies are closest to ours.
+\citet{bai2021transformers} compared ResNet-50 and DeiT-S on ImageNet under an equal-epoch, partly unified
+setup and a black-box texture patch attack. % C01, C03, C24
+\citet{gu2022vitpatch} built ResNet/DeiT pairs trained with the DeiT setting and used a multi-step
+white-box cross-entropy attack that replaces the patch pixels. % C07, C10
+Their patches were aligned with the DeiT input patches by default; a non-aligned placement lowered the
+fooling rate of DeiT, but DeiT remained more vulnerable than ResNet. % C09
+In an appendix they show that training settings change the fooling rate of a CIFAR-10 ResNet-18
+substantially. % C29
+\citet{fu2022patchfool} proposed Patch-Fool, which perturbs whole ViT input patches and is therefore
+aligned with the token grid by construction, and compared official pretrained models. % C11, C21
+\citet{croce2022interplay} pointed out that earlier ViT evaluations used mostly aligned patches, compared
+aligned and non-aligned positions, and used a greedy attack on the margin loss. % C13, C20
+With this attack, naturally trained DeiT-S reached zero robust accuracy at both placements. % C28
+The metrics also differ: \citet{gu2022vitpatch} report the fooling rate on images that both compared models
+classify correctly, whereas \citet{bai2021transformers} and \citet{fu2022patchfool} report robust
+accuracy. % C37
+Other work studies ViT-specific patch attacks: \citet{shao2023gpatch} argue that earlier ViT patch attacks
+assumed alignment with the input patches and propose a position-independent patch generator (abstract-level
+statement), % C33
+and \citet{soniya2024vitpatch} study single- and multi-patch attacks on ViTs on several datasets including
+CIFAR-10; their abstract does not mention recipe control. % C34
+Earlier patch attacks include LaVAN \citep{karmon2018lavan}.
+
+\paragraph{Recipe- or training-controlled robustness comparisons.} RobustART benchmarks many architectures
+and training techniques on ImageNet against $\ell_p$ adversarial, natural and system noise; it does not
+include patch attacks \citep{tang2021robustart}. % C16
+It switches each training technique on or off with all other settings fixed, and reports that transformers
+are more robust than CNNs to $\ell_p$ noise under aligned settings. % C30
+An architecture $\times$ training-technique design is therefore not new in general; to our knowledge it has
+not been applied with all four cells to adversarial patches. \citet{pinto2022impartial} compare ViT/Swin
+with BiT/ConvNeXt without changing their recipes and focus on out-of-distribution detection, calibration
+and biases, not patch attacks. % C15
+\citet{tian2024vitdesign} study which ViT designs and augmentations improve robustness to common
+corruptions (abstract-level statement). % C35
+
+\paragraph{Natural patches and occlusion.} \citet{lee2023patchmixing} train ConvNeXt and Swin with and
+without Patch Mixing; the augmentation gives ConvNeXt a patch selectivity similar to Swin and improves
+occlusion robustness for CNNs but not clearly for ViTs. % C17, C18
+Their evaluation uses natural patch replacement on fixed grids, not adversarial optimization. % C22
+
+\paragraph{Adversarial robustness of ViTs and attack evaluation.} Several works compare the $\ell_p$
+robustness of ViTs and CNNs \citep{mahmood2021vitadv,bhojanapalli2021understanding,naseer2021intriguing,
+paul2022robustlearners,benz2021mixer}. Our attack follows projected gradient ascent with signed gradients
+\citep{madry2018pgd} and adds a logit-margin loss \citep{carlini2017cw}. Weak or masked gradients can make
+models look more robust than they are \citep{athalye2018obfuscated}; for ViTs, \citet{jain2024aas} argue
+that floating-point underflow in the attention softmax can act as gradient masking (abstract-level
+statement). % C32
+These concerns motivate our float32 attack and our validity gates (Section~\ref{sec:gates}).
+
+% ======================================================================
+\section{Study design}\label{sec:design}
+
+\subsection{Factorial design}
+Table~\ref{tab:cells} lists the cells. The confirmatory cells form a $2\times2$ design. Two secondary cells
+replace CutMix by mixup in recipe B (B-mix), and one exploratory cell trains the ViT with recipe A for twice
+as many epochs.
+
+\begin{table}[t]
+\centering\small
+\caption{Cells of the design. Seeds = independently trained models per cell.}\label{tab:cells}
+\begin{tabular}{lllll}
+\toprule
+Cell & Architecture & Recipe & Role & Seeds\\
+\midrule
+R-A & ResNet-18 (CIFAR variant) & A & confirmatory & {{budget_lock.S.R-A}}\\
+R-B & ResNet-18 & B & confirmatory & {{budget_lock.S.R-B}}\\
+V-A & small ViT & A & confirmatory & {{budget_lock.S.V-A}}\\
+V-B & small ViT & B & confirmatory & {{budget_lock.S.V-B}}\\
+R-Bm & ResNet-18 & B-mix & secondary (H4) & {{budget_lock.S.R-Bm}}\\
+V-Bm & small ViT & B-mix & secondary (H4) & {{budget_lock.S.V-Bm}}\\
+V-A-long & small ViT & A, $2E$ epochs & exploratory & {{budget_lock.S.V-A-long}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Architectures}
+The CNN is the common CIFAR variant of ResNet-18 \citep{he2016resnet}: a $3\times3$ stem convolution with
+stride 1, no max pooling, and four stages with 64, 128, 256 and 512 channels; the total downsampling factor
+is 8. The ViT \citep{dosovitskiy2021vit} uses $4\times4$ pixel patches (an $8\times8$ token grid) plus a
+class token, learned position embeddings, pre-norm blocks, GELU, an MLP ratio of 4, 64 dimensions per head
+and no dropout. Its depth and width were chosen in Phase 0 by a rule that uses only the parameter count:
+from depth $\in\{6,7,8,9,10,12\}$ $\times$ width $\in\{256,320,384\}$, the configuration closest to the
+ResNet-18 parameter count, within $\pm15\%$, ties towards the shallower model. The rule selected depth 9 and
+width 320. Parameter counts: ResNet-18 {{phase0.arch_selection.resnet18_params}}, ViT
+{{phase0.arch_selection.vit_selected_params}}; forward FLOPs per image: {{phase0.flops}}.
+
+\subsection{Training recipes}
+The recipes are fixed packages that do not depend on the architecture; the only exception is the
+learning-rate (LR) grid. Recipe B takes its hyperparameters from the DeiT default recipe
+\citep{touvron2021deit}. % C38
+Implementation details not listed in Table~\ref{tab:recipes} were frozen by committing the training code
+before the first training run.
+
+\begin{table}[t]
+\centering\small
+\caption{Training recipes. $E={}${{budget_lock.E}} epochs for all confirmatory and secondary cells.}\label{tab:recipes}
+\begin{tabular}{p{0.2\linewidth}p{0.3\linewidth}p{0.34\linewidth}}
+\toprule
+Component & Recipe A (CNN-style) & Recipe B (ViT-style) \\
+\midrule
+Optimizer & SGD, momentum 0.9 \citep{polyak1964momentum,sutskever2013momentum} & AdamW \citep{loshchilov2019adamw} \\
+Base LR, batch & 0.1, 128 & $5\times10^{-4}$, 512 \\
+LR schedule & cosine \citep{loshchilov2017sgdr} & 5-epoch warmup \citep{goyal2017warmup} + cosine \\
+Weight decay & $5\times10^{-4}$ & 0.05 \\
+Augmentation & random crop + flip & same + RandAugment \citep{cubuk2020randaugment} \\
+Mixing & none & per batch mixup \citep{zhang2018mixup} ($p=0.5$) or CutMix \citep{yun2019cutmix}; B-mix: mixup only \\
+Label smoothing & none & 0.1 \citep{szegedy2016labelsmoothing} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three readings of the DeiT table are ours (RandAugment magnitude 9 with standard deviation 0.5; mixup and
+CutMix values as Beta parameters; the 0.5 switch probability), so we do not claim to reproduce DeiT
+exactly. % C38
+B-mix replaces every CutMix batch by a mixup batch, so the share of mixed batches is the same as in B and the
+CutMix-specific effect is separated from the amount of mixing. With equal epochs, recipe B takes about four
+times fewer optimizer steps than A because of its larger batch; this is part of the recipe package. All
+cells train with the same mixed precision; all attacks run in float32.
+
+\subsection{Learning rate, data and seeds}
+Each confirmatory and secondary cell selects its LR from $\{0.5\times,1\times,2\times\}$ the base LR of its
+recipe, using only clean validation accuracy and before any attack is run, with one allowed edge extension.
+Selected multipliers: {{lr_selection.cells.*.selected}}. The CIFAR-10 split is fixed for all seeds: 45,000
+training images and a class-balanced held-out pool divided into val-clean (3,500; clean accuracy, LR
+selection), attack-val (1,000; attack calibration and gates) and an occluder pool (500). Test images were
+read only in Phase 4, by one function that requires an explicit flag and logs every access. The evaluation
+uses a class-balanced test subset of {{p4.n_images}} images (Section~\ref{sec:setup}). Seeds control
+initialization, data order and augmentation and were committed before training. A run is excluded if its
+training loss becomes non-finite or its final val-clean accuracy is below 40\%. The determinism gate (re-running two pilots with the same seed) gave:
+{{determinism_gate.status}}, mode {{determinism_gate.mode}}.
+
+% ======================================================================
+\section{Attack and evaluation protocol}\label{sec:attack}
+
+\paragraph{Threat model.} Digital, white-box and untargeted. The attacker replaces all pixels of an
+$s\times s$ square with arbitrary values in $[0,1]$ \citep{brown2017patch}; input normalization is part of
+the model. The attacker does not choose the location: each image receives a seeded random location that is
+the same for all models. Physical-world patches are out of scope.
+
+\paragraph{Optimization.} Models are attacked in evaluation mode, with gradients with respect to the input
+only, in float32 with TF32 disabled. We maximize two losses separately, cross-entropy and the logit margin
+$\max_{j\neq y} z_j - z_y$ \citep{carlini2017cw}. Each restart initializes the patch from $U[0,1]$ with
+common random numbers across cells. The update is a signed-gradient step
+$p\leftarrow\mathrm{clip}(p+\alpha\,\mathrm{sign}(\nabla_p L),0,1)$ \citep{madry2018pgd}, with step size
+$\alpha$ for the first $\lceil K/2\rceil$ steps and $\alpha/2$ afterwards. An image counts as successfully
+attacked if the model misclassifies it at any iterate of any (loss, restart) run. Only images that the model
+classifies correctly before the attack are attacked. A non-finite gradient that persists after one retry
+counts as a success in Phase 4, so that numerical problems never make a model look robust.
+
+\paragraph{Configurations.} Patch sizes are $s\in\{4,8,12\}$ pixels. An \emph{aligned} patch has its corner
+on the 4-pixel ViT token grid; an \emph{offset} patch is shifted by $(+2,+2)$ pixels from the paired aligned
+corner. This gives five configurations: s4a, s4o, s8a, s8o and s12a. Because the ResNet downsamples by 8,
+the ViT grid is not neutral for the CNN.
+
+\paragraph{Calibration.} On attack-val, with the seed-1 models of the six confirmatory and secondary cells,
+the step size, the number of steps $K$ and the number of restarts $R$ were chosen in this order by
+pre-written saturation rules. The primary configuration $c^*$ is the largest aligned size for which every
+cell has an attack-val ASR in $[10,90]$; $c_4$ (H5) is the smallest size whose aligned and offset ASR are
+in this band in all cells. Selected values: $\alpha={}${{attack_calibration.alpha}},
+$K={}${{attack_calibration.K}}, $R={}${{attack_calibration.R}}, $c^*={}${{attack_calibration.c_star}},
+$c_4={}${{attack_calibration.c_4}}. The restart sequence was shortened for compute reasons before the
+calibration results were known (Section~\ref{sec:setup}), so $R$ is the fallback value of the shortened rule.
+
+\paragraph{Validity gates.}\label{sec:gates} Before any test image was read, the calibrated attack had to
+pass six pre-registered gates on attack-val (Table~\ref{tab:gates}). G2 and G3 are largely implied by the
+calibration rules because restarts are nested and initializations are shared; we therefore do not present
+them as independent evidence of convergence. The main checks are the noise control (G4) and the
+gradient-free search (G5), which detects gradient masking.
+
+\paragraph{Measures and protocols.} The primary measure is the ASR: the share of initially correct images
+that are misclassified after the attack, in percentage points; a positive ASR difference means
+\emph{more vulnerable}. A Gu-style protocol reuses the s4a runs (one ViT token) and reports the fooling rate
+on images that all models of both compared cells classify correctly. % C37
+A random-noise control places $U[0,1]$ patches at the same locations.
+
+% ======================================================================
+\section{Statistical analysis}\label{sec:stats}
+
+Let $\bar Y_c$ be the mean ASR of cell $c$ over its seeds. The contrasts are
+$\dA=\tfrac12[(\text{V-A}-\text{R-A})+(\text{V-B}-\text{R-B})]$,
+$\dR=\tfrac12[(\text{R-B}-\text{R-A})+(\text{V-B}-\text{V-A})]$,
+$\dI=(\text{V-B}-\text{R-B})-(\text{V-A}-\text{R-A})$,
+$\dC=\tfrac12[(\text{R-Bm}-\text{R-B})+(\text{V-Bm}-\text{V-B})]$ and
+$\dL=\tfrac12\sum_{r\in\{A,B\}}[(\text{V-}r^{\mathrm{al}}-\text{V-}r^{\mathrm{off}})-(\text{R-}r^{\mathrm{al}}-\text{R-}r^{\mathrm{off}})]$.
+H1 ($\dA$) and H3 ($\dI$) are non-directional because the literature disagrees; H2 predicts $\dR<0$
+(generalizing the augmentation ablation of \citealt{bai2021transformers}); % C02, C05
+H4 predicts $\dC>0$ and H5 predicts $\dL>0$ \citep{gu2022vitpatch}. H1--H3 are confirmatory; H4 and H5 are
+secondary.
+
+\paragraph{Interval.} For a contrast $\theta=\sum_c w_c\bar Y_c$, the variance is
+$V_{\mathrm{seed}}+V_{\mathrm{img}}$, where $V_{\mathrm{seed}}=\sum_c w_c^2 s_c^2/S_c$ and $V_{\mathrm{img}}$
+is the variance under an image bootstrap ($B=10{,}000$; one index vector per replicate for all models). The
+interval is $\hat\theta\pm t_{1-\alpha/2,\nu}\sqrt{V_{\mathrm{seed}}+V_{\mathrm{img}}}$ with a
+Welch--Satterthwaite $\nu$. Adding $V_{\mathrm{img}}$ partly double-counts image noise, which makes the
+interval conservative. The confirmatory family uses Bonferroni-corrected 98.33\% intervals; secondary
+contrasts use 95\%.
+
+\paragraph{Decision rules.} The smallest effect size of interest is $\delta=3$ ASR points. For H2, H4 and
+H5: EQUIVALENT if the interval lies inside $(-\delta,\delta)$; SUPPORTED if it excludes 0 on the predicted
+side and $|\hat\theta|\ge\delta$; DIRECTION SUPPORTED, SMALL EFFECT if $|\hat\theta|<\delta$; OPPOSITE EFFECT
+if it excludes 0 on the other side; otherwise INCONCLUSIVE. For H1 and H3: EQUIVALENT; EFFECT ($\pm$) if the
+interval excludes 0 and $|\hat\theta|\ge\delta$; EFFECT, SMALL; otherwise INCONCLUSIVE.
+
+\paragraph{Clean-accuracy confound.} A contrast is flagged when the largest pairwise difference in mean
+clean accuracy between its cells exceeds 3 points. A flagged label is reported unchanged and marked; S2
+recomputes the contrast on images that all models in the contrast classify correctly. Neither changes a
+label.
+
+\paragraph{Sensitivity.} We report a two-stage percentile bootstrap, the contrasts without the seed-1
+models that were used for calibration, the labels at $\delta=2$ and $\delta=5$, and H3 on the logit scale.
+None of these changes a confirmatory label.
+
+% ======================================================================
+\section{Pre-registration, deviations and compute}\label{sec:setup}
+
+The design, hypotheses, decision rules, calibration rules, gates and exclusion rules were frozen before any
+model was trained (git tag \texttt{prereg-v1}); two exploratory addenda (cross-dataset replications and analyses without new training) were frozen before
+any test image was read: the first before Phase 3, the second (SVHN, together with the reinstatement of
+CIFAR-100) during Phase 3, when the CIFAR-10 attack-validation directions were already known; the
+addendum discloses this. The budget was locked before the first
+training run: $E={}${{budget_lock.E}}, $S={}${{budget_lock.S}}, and a ceiling of {{budget_lock.T_max_hours}}
+GPU hours. Every deviation is logged with date and reason (Appendix~\ref{app:deviations}). The most
+important one (DV25) was a compute-driven reduction of scope taken before any test image was read: the
+restart sequence was shortened to $\{1,3\}$, the test subset was reduced to {{p4.n_images}} class-balanced
+images, and worst-of-$k$ locations, a Bai-style protocol on test data, a checkpoint-matching analysis of
+the clean-accuracy confound (S1), natural occlusion and several exploratory trainings were not run.
+After two Phase~2 gates failed (G3 restarts, G6 Bai-style direction), a bug checklist found no error, and
+the study continued with the unchanged attack, as the pre-registration prescribes (DV27). The
+pre-registration assigned some approval steps to the authors; they were delegated to the AI assistant
+used in this project, which applied pre-written default rules (see the AI-use statement). Each phase
+ended with an independent read-only audit by a separate AI agent instance; audit reports are kept verbatim.
+
+\paragraph{Hardware and compute.} All experiments ran on one laptop GPU (NVIDIA RTX 4050, 6 GB). Total GPU
+time so far is at most {{compute.total}} hours (upper bound from monitored wall time) against the ceiling of
+{{compute.tmax}} hours.
+
+% ======================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Clean accuracy and the confound flag}
+Table~\ref{tab:clean} gives clean accuracy and ASR per cell. The ResNet cells reach {{clean.full.R-A}}--{{clean.full.R-B}}\% clean
+accuracy on the full test set. The ViT trained with recipe A is far lower ({{clean.full.V-A}}\% on the full test set), and recipe
+B raises it to {{clean.full.V-B}}\%. The largest pairwise difference is {{clean.sub.flag.h123}} points in
+the H1--H3 family and {{clean.sub.flag.h4}} points in the H4 family on the evaluation subset
+({{clean.full.flag.h123}} and {{clean.full.flag.h4}} points on the full 10,000-image test set), so both
+families are flagged. Training twice as long under recipe A (V-A-long) did not raise the ViT's clean
+accuracy ({{clean.full.V-A-long}}\%).
+
+\begin{table}[t]
+\centering\small
+\caption{Clean accuracy and attack success rate per cell (mean $\pm$ seed SD). ASR at $c^*$ = s{{p4.c_star}}a,
+best of both losses, over initially correct images of the {{p4.n_images}}-image test subset.}\label{tab:clean}
+{{table.clean}}
+\end{table}
+
+\subsection{Attack calibration and validity gates}
+Table~\ref{tab:gates} summarizes the gates. Patch size, step and noise gates passed, and the gradient-free
+search did not beat the gradient attack in any cell (G5), so we found no sign of gradient masking. Two gates
+failed. G3: doubling the restarts raised the attack-val ASR by up to {{p2.G3.max}} points, so the ASR is a
+lower bound for a stronger attacker (we return to this in Section~\ref{sec:robust}). G6: the Gu-style
+direction held (fooling rate V-B {{p2.G6.gu.VB}}\% versus R-B {{p2.G6.gu.RB}}\%), but the Bai-style check
+could not be evaluated meaningfully because both models were at the floor (robust accuracy
+{{p2.G6.bai.VB}}\% versus {{p2.G6.bai.RA}}\%). This is not evidence against the direction reported by
+\citet{bai2021transformers}, whose attack is black-box. % C03
+
+\begin{table}[t]
+\centering\small
+\caption{Pre-registered validity gates on attack-val (seed-1 models, {{p2.n_images}} images).}\label{tab:gates}
+{{table.gates}}
+\end{table}
+
+\subsection{Confirmatory hypotheses}
+Table~\ref{tab:conf} and Figures~\ref{fig:cells}--\ref{fig:contrasts} give the results at $c^*$ (s{{p4.c_star}}a).
+
+\textbf{H1 (architecture).} The ViT was more vulnerable than the ResNet:
+$\hdA={}${{p4.H1.theta}} points, 98.33\% CI {{p4.H1.ci}}, label {{p4.H1.label}}. The effect is present
+under both recipes: the simple effect is {{p4.simple.VA-RA.est}} under recipe A and {{p4.simple.VB-RB.est}}
+under recipe B (95\% CIs).
+
+\textbf{H2 (recipe).} Recipe B lowered the ASR: $\hdR={}${{p4.H2.theta}} points, CI {{p4.H2.ci}}, label
+{{p4.H2.label}}. In absolute value it is larger than the architecture effect. The simple effects are
+{{p4.simple.RB-RA.est}} for the ResNet and {{p4.simple.VB-VA.est}} for the ViT.
+
+\textbf{H3 (interaction).} $\hdI={}${{p4.H3.theta}} points, CI {{p4.H3.ci}}, label {{p4.H3.label}}. The
+point estimate says that recipe B narrows the architecture gap, but the interval includes zero, and we do
+not claim an interaction. On the logit scale the interval also includes zero ({{p4.H3logit.est}}).
+
+All three labels carry the clean-accuracy flag. On images that all models classify correctly (S2), the
+architecture and recipe effects keep their sign and size ({{p4.s2.H1.est}} and {{p4.s2.H2.est}}), so the
+architecture effect is not explained only by the ViT misclassifying more images before the attack. S2
+cannot remove the confound: a model with lower clean accuracy may also have a less robust decision function
+on the images it does classify correctly.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Pre-registered hypotheses at $c^*$. Estimates in ASR points with CIs; $^\dagger$ = clean-accuracy
+flagged. S2: commonly correct images, 95\%. 2R: twice the restarts (sensitivity, DV27c).}\label{tab:conf}
+{{table.confirmatory}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+{{fig.cells}}
+\caption{ASR at $c^*$ per cell. Points are independently trained models (circles: ResNet-18, triangles:
+ViT); bars are cell means.}\label{fig:cells}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+{{fig.contrasts}}
+\caption{Contrast estimates with intervals (confirmatory 98.33\%, others 95\%). Black: primary analysis;
+squares: twice the restarts; triangles: commonly correct images (S2). Dotted lines mark $\pm\delta$.}\label{fig:contrasts}
+\end{figure}
+
+\subsection{Secondary analyses}
+\textbf{H4 (CutMix).} Replacing CutMix by mixup inside recipe B raised the ASR of both architectures:
+$\hdC={}${{p4.H4.theta}} points, 95\% CI {{p4.H4.ci}}, label {{p4.H4.label}}. CutMix is therefore a
+large part of the recipe effect, in line with the augmentation ablation of
+\citet{bai2021transformers}. % C02
+
+\textbf{H5 (alignment).} We predicted that grid-aligned patches would matter more for the ViT. The estimate
+was on the other side: $\hdL={}${{p4.H5.theta}} points, CI {{p4.H5.ci}}, label {{p4.H5.label}}. We write
+this as ``refuted under this attack'': Section~\ref{sec:robust} shows that the step size limits the aligned
+ViT attack more than the offset one, which biases $\dL$ against the prediction.
+
+\textbf{Recipe-matched versus unmatched comparisons.} The Gu-style fooling rate on commonly correct images
+reproduces the direction of \citet{gu2022vitpatch} when the recipe is matched: V-B versus R-B
+{{p4.gu.VB-RB.est}} points. When it is not matched, the direction reverses: V-B (ViT-style recipe) versus
+R-A (CNN-style recipe) gives {{p4.gu.VB-RA.est}} points, that is, the ViT looks more robust. This is the
+comparison that resembles the unmatched setting of \citet{bai2021transformers}. % C01, C06, C07
+In our models, the sign of the ViT--CNN comparison is decided by the recipe.
+
+\subsection{Robustness of the conclusions}\label{sec:robust}
+\textbf{More restarts.} Adding three restarts for all seeds of the four confirmatory cells (2R, DV27c)
+changed no label: H1 {{sg3b.H1.est}} ({{sg3b.H1.label}}), H2 {{sg3b.H2.est}} ({{sg3b.H2.label}}), H3
+{{sg3b.H3.est}} ({{sg3b.H3.label}}); the estimates moved by {{sg3b.H1.shift}}, {{sg3b.H2.shift}} and
+{{sg3b.H3.shift}} points.
+
+\textbf{Smaller step size (exploratory, attack-val, seed 1).} Halving the step size raised the ASR of the
+ViT cells but changed the ResNet cells by less than one point (Table~\ref{tab:xalpha}). The architecture
+contrast moved by {{xalpha.s4a.shift.d_arch}} points at s4a, in the direction of H1. The ViT ASRs are thus a
+lower bound, and the architecture effect is, if anything, underestimated. For V-A the gain was much larger
+at the aligned placement ({{xalpha.s4a.V-A.diff}} points) than at the offset placement
+({{xalpha.s4o.V-A.diff}}), which works against the H5 prediction. These are single-seed attack-val numbers;
+they change no label.
+
+\begin{table}[t]
+\centering\small
+\caption{Change in attack-val ASR when the step size is halved ($\alpha=0.025$ versus 0.05; seed-1 models;
+exploratory), and the resulting shift of the contrasts.}\label{tab:xalpha}
+{{table.xalpha}}
+\end{table}
+
+\textbf{Other sensitivity analyses.} Without the seed-1 models used for calibration, the estimates are
+{{p4.noseed1.H1.est}}, {{p4.noseed1.H2.est}} and {{p4.noseed1.H3.est}} for H1--H3, with the same labels. With
+$\delta=2$ or $\delta=5$ the labels are unchanged ({{p4.H1.delta2}}/{{p4.H1.delta5}},
+{{p4.H2.delta2}}/{{p4.H2.delta5}}, {{p4.H3.delta2}}/{{p4.H3.delta5}}). The two-stage percentile intervals are
+narrower, as expected with five seeds (H3: {{p4.twostage.H3.ci}}). Some secondary analyses of H3 exclude
+zero (S2: {{p4.s2.H3.est}}); following the pre-registered wording rule, the confirmatory statement remains
+``H3 inconclusive''.
+
+\subsection{Exploratory analyses}
+\textbf{Longer ViT training (X0).} V-A-long minus V-A is {{x0.L1.est}} points (95\%; {{x0.L1.label}}).
+Whether the main contrasts are sensitive to the ViT's training length under recipe A could therefore not be
+determined; the point estimate is close to zero.
+
+\textbf{Where the patch is placed (X3b).} Figure~\ref{fig:location} splits the ASR at $c^*$ by the distance
+of the patch centre from the image centre (quartiles of all allowed corners). The ResNet ASR falls steeply
+with distance (R-A: from {{x3b.R-A.b0}}\% near the centre to {{x3b.R-A.b3}}\% in the outer quartile; R-B:
+{{x3b.R-B.b0}}\% to {{x3b.R-B.b3}}\%), whereas the ViT ASR is almost flat (V-A: {{x3b.V-A.b0}}\% to
+{{x3b.V-A.b3}}\%; V-B: {{x3b.V-B.b0}}\% to {{x3b.V-B.b3}}\%). The architecture gap is therefore small for
+central patches and large for peripheral ones. A plausible reading is that the ResNet relies mostly on
+central evidence, where CIFAR-10 objects usually are, while the ViT's global attention lets a patch anywhere
+affect the class token; we did not test this mechanism.
+
+\begin{figure}[t]
+\centering
+{{fig.location}}
+\caption{ASR at $c^*$ by distance of the patch centre from the image centre (exploratory, pre-registered in
+the addendum). Circles: ResNet-18; triangles: ViT; solid: recipe A; dashed: recipe B.}\label{fig:location}
+\end{figure}
+
+\textbf{Which images break (X3a).} Models of the same cell break largely the same images (Jaccard index of
+broken sets: R-A {{x3a.within.R-A}}, V-A {{x3a.within.V-A}}), but a ResNet and a ViT trained with the same
+recipe share far fewer (R-A/V-A {{x3a.between.R-A|V-A}}, R-B/V-B {{x3a.between.R-B|V-B}}). The two families
+are vulnerable on different images, not only to a different degree.
+
+\textbf{Scale of the interaction (X3c).} On the probit scale the interaction is {{x3c.est}} (95\%), which
+also includes zero.
+
+\subsection{Replication on other datasets}
+Two exploratory replications of the $2\times2$ design with three seeds per cell were pre-registered before
+the main results were known: CIFAR-100 \citep{krizhevsky2009cifar} (X1) and SVHN \citep{netzer2011svhn}
+(X8). Table~\ref{tab:xrep} compares their contrasts
+with CIFAR-10. ASR levels are not compared across datasets; only the direction of each contrast is.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Cross-dataset replication (exploratory, 95\% CIs, three seeds per cell). Each entry: estimate, CI,
+label; agreement with the CIFAR-10 direction.}\label{tab:xrep}
+{{table.xrep}}
+\end{table}
+
+Appendix~\ref{app:xrep} gives the full results of both replications; we summarize them here. On CIFAR-100
+all three contrasts have the same sign as on CIFAR-10 (architecture {{x1.arch.est}}, recipe {{x1.rec.est}},
+interaction {{x1.int.est}}). The ViT-style recipe B narrows the ViT--ResNet gap, but the point estimate of the
+recipe effect is not larger than that of the architecture effect. On SVHN the three contrasts also have the
+same sign, but all three come almost entirely from the recipe-A ViT, which learned SVHN poorly (clean
+accuracy {{x8.clean.V-A}}\%) and is near the ASR ceiling ({{x8.asr.V-A}}\%); under recipe B we detect no
+architecture gap ({{x8.simple.VB-RB.est}}). Attack checks: doubling the restarts raised the attack-val ASR by
+more than one point in {{x1.xt.restart.n}} of four cells on CIFAR-100 (at most {{x1.xt.restart.max}} points)
+and in {{x8.xt.restart.n}} of four cells on SVHN (at most {{x8.xt.restart.max}} points), as on CIFAR-10.
+
+\textbf{Across datasets.} The X family has 13 descriptive $p$-values; after the Holm correction the
+adjusted values are, for CIFAR-100, {{xholm.x1.arch}} (architecture), {{xholm.x1.rec}} (recipe),
+{{xholm.x1.int}} (interaction) and {{xholm.x1.int_logit}} (logit interaction), and for SVHN
+{{xholm.x8.arch}}, {{xholm.x8.rec}}, {{xholm.x8.int}} and {{xholm.x8.int_logit}}. No decision uses a
+$p$ threshold. The pre-registered rule allows the following exploratory sentence because each contrast
+received the label ``same direction'' in both comparisons: on the three $32\times32$ datasets we tested
+(on SVHN with recipes without horizontal flips), the architecture effect, the recipe effect and the
+interaction on the ASR scale have the same direction. For the architecture effect, this agreement may partly
+reflect a shared attack artefact: $\alpha$, $K$ and $R$ were calibrated on CIFAR-10 only, the ASRs are lower
+bounds, and the bias is larger for the ViT (Section~\ref{sec:limitations}); the attack checks for each
+dataset are reported above and in Appendix~\ref{app:xrep}. The SVHN caveats apply to all three contrasts. With
+three seeds, the sign of the logit-scale interaction could not be compared with CIFAR-10 ({{x1.intlogit.sign}}
+for CIFAR-100, {{x8.intlogit.sign}} for SVHN); the CIFAR-10 logit interval itself includes zero. Two
+results do not replicate in the same form. Under recipe B the ViT--ResNet gap is {{p4.simple.VB-RB.est}} on
+CIFAR-10, {{x1.simple.VB-RB.est}} on CIFAR-100 and {{x8.simple.VB-RB.est}} on SVHN, so SVHN is the
+exception. The recipe effect is larger than the architecture effect only on CIFAR-10.
+
+% ======================================================================
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{The recipe can reconcile the literature.} In one experiment with matched architectures and one
+attack, we observe both directions reported in earlier work. With the recipe matched, the ViT is more
+vulnerable, as \citet{gu2022vitpatch} found with DeiT-style training. With the recipe unmatched---a ViT with
+a ViT-style recipe against a CNN with a CNN-style recipe---the ViT looks more robust, as in the unmatched
+comparison of \citet{bai2021transformers}. % C01, C06, C07
+On CIFAR-10 the recipe effect is larger than the architecture effect, and CutMix carries a large part of it. A
+comparison of ``ViT versus CNN'' that does not control the recipe therefore mostly measures the recipe.
+This ordering did not replicate: on CIFAR-100 the point estimate of the architecture effect is larger, and on
+SVHN the two are about equal. Under recipe B the ViT--ResNet gap was {{p4.simple.VB-RB.est}} on CIFAR-10
+and {{x1.simple.VB-RB.est}} on CIFAR-100, but not detectable on SVHN ({{x8.simple.VB-RB.est}}).
+
+\paragraph{What the interaction tells us.} The point estimate of the interaction suggests that the stronger
+recipe helps the ViT more than the ResNet, but the confirmatory (98.33\%) interval includes zero; its 95\% interval excludes zero. We do not claim that
+the recipe effect depends on the architecture. In the exploratory CIFAR-100 replication, the interaction interval excludes zero
+with the same sign ({{x1.int.est}}). On SVHN the ASR-scale interaction also excludes zero, but its
+logit-scale interval includes zero (scale-dependent by the pre-registered rule) and it is driven by the
+recipe-A ViT near the ceiling. This makes the
+interaction a hypothesis worth a confirmatory test; it does not change the H3 label.
+
+\paragraph{The families fail differently.} The exploratory location and overlap analyses suggest that the
+ResNet's vulnerability is concentrated on central patches, whereas the ViT is about equally vulnerable
+everywhere, and that the two families break different images. This is consistent with the view that a
+ViT patch can influence all tokens through attention. Because these analyses are exploratory, we present
+them as hypotheses for future work.
+
+\paragraph{Practical advice.} Robustness claims about architectures should report the training recipe and
+compare architectures under the same recipe; when that is not possible, the recipe should be named as a
+confounder. Patch evaluations should vary the patch location, since the ranking of the two families depends
+on it.
+
+% ======================================================================
+\section{Limitations}\label{sec:limitations}
+
+\begin{itemize}
+\item \textbf{Scale and generality.} One CNN and one ViT trained from scratch on $32\times32$ images; the
+conclusions may not transfer to ImageNet-scale or pretrained models or to other members of either family.
+\item \textbf{Clean accuracy.} The ViT cells, especially V-A, have much lower clean accuracy. S2 reduces but
+does not remove this confound, and the checkpoint-matching analysis (S1) was not run. Part of the
+architecture effect may come from the generalization gap. The LR rule for V-A stopped at the edge of its
+grid, so V-A may be under-tuned.
+\item \textbf{Attack strength.} G3 failed, and a smaller step size raised the ViT ASR; the ASRs are lower
+bounds, and the bias is larger for the ViT and for aligned patches. It works against H1 and H5, not for
+them.
+\item \textbf{Reduced scope (DV25).} The evaluation uses {{p4.n_images}} test images; worst-of-$k$
+locations, the Bai-style protocol on test data, S1 and natural occlusion were not run.
+\item \textbf{Recipes.} A and B are two points in a large space; B is a package, and H4 isolates only CutMix.
+\item \textbf{Seeds and power.} Five seeds per cell; H3 has the lowest power.
+\item \textbf{Replications.} X1 and X8 use three seeds per cell and are exploratory. As on CIFAR-10, their
+ASRs are lower bounds. On CIFAR-100 the V-A learning rate was selected at the extension point
+{{x1.lr.VA.sel}}$\times$ of the grid, so V-A may be under-tuned (a pre-registered limitation); on SVHN the
+V-A pilots were unstable (0.5$\times$: {{x8.lr.VA.p05}}\% validation accuracy; 2$\times$: no finite
+result). On SVHN the V-A cell is near the ASR ceiling and has low clean accuracy; without seed 1 the SVHN
+labels become inconclusive, partly because few degrees of freedom remain. After user pauses, three X runs
+were resumed from a checkpoint in the default (non-deterministic) mode, one of them a model used to select
+$c^*$; resume equivalence is tested only in deterministic mode. The SVHN recipes differ from the CIFAR
+recipes (no flips).
+\item \textbf{Mappings.} ``One token = $4\times4$ pixels'' is our mapping of the Gu-style protocol, not a
+replication. % C37
+\end{itemize}
+
+% ======================================================================
+\section*{Broader impact statement}\label{sec:ethics}
+This is a defensive robustness evaluation with a standard digital white-box attack. We do not design
+physical patches or target deployed systems. We release the evaluation harness and the training code; we do
+not release optimized patches, attacked images or trained weights. All datasets are public research
+datasets; no personal data were collected. A possible negative use is that knowing which training choices leave a model more
+vulnerable could help an attacker pick targets. Our findings concern small models trained from scratch on
+$32\times32$ images under a digital white-box threat model, and their practical message is defensive:
+report the training recipe, compare architectures under the same recipe, and evaluate patches at several
+locations.
+
+\section*{Reproducibility statement}
+The anonymized supplementary material contains the code, configurations and seeds, the pre-registration and
+its addenda, the deviation log, the aggregate result files with checkpoint SHA256 hashes, and one command per
+phase that regenerates every table and figure from the recorded results. The code will also be released
+publicly after review. Every number in this paper is filled
+from recorded result files by a script.
+
+\section*{Use of AI tools}
+An AI coding assistant was used for implementation, analysis scripts, auditing and drafting, under the
+pre-registered rules described above. The authors are responsible for the content. % docs/ai_use_statement.md
+
+\bibliography{references}
+\bibliographystyle{tmlr}
+
+% ======================================================================
+\appendix
+\section{Replication details}\label{app:xrep}
+This appendix gives the full results of the exploratory replications summarized in
+Section~\ref{sec:results} and Table~\ref{tab:xrep}.
+
+\textbf{CIFAR-100 (X1).} All three contrasts have the same sign as on CIFAR-10. With the recipe matched,
+the ViT is more vulnerable: the architecture effect is {{x1.arch.est}} points ({{x1.arch.label}}; agreement
+with CIFAR-10: {{x1.arch.pair}}). Recipe B lowers the ASR: {{x1.rec.est}} ({{x1.rec.label}};
+{{x1.rec.pair}}). The 95\% interval of the interaction excludes zero: {{x1.int.est}} ({{x1.int.label}};
+{{x1.int.pair}}). On CIFAR-10 the confirmatory 98.33\% interval of the interaction includes zero, but its
+95\% interval, which is the level used for these agreement labels, also excludes zero ({{p4.c95.int.est}}).
+The logit-scale interval of X1 excludes zero as well ({{x1.intlogit.label}}). In terms of simple effects, the
+ViT--ResNet gap is {{x1.simple.VA-RA.est}} under recipe A and {{x1.simple.VB-RB.est}} under recipe B, so on
+CIFAR-100 the ViT-style recipe B narrows the gap between the families. Unlike on CIFAR-10, the point estimate
+of the recipe effect is not larger than that of the architecture effect. Three caveats apply. First, clean
+accuracy differs by up to {{x1.cleanflag}} points between cells (V-A {{x1.clean.V-A}}\%, R-A
+{{x1.clean.R-A}}\%); on the images that all compared models classify correctly (S2), the contrasts keep
+their sign (architecture {{x1.s2.arch.est}}, recipe {{x1.s2.rec.est}}, interaction {{x1.s2.int.est}}).
+Second, as on CIFAR-10, where gate G3 failed (largest restart increase {{p2.G3.max}} points), doubling the
+restarts raised the attack-val ASR by more than one point in {{x1.xt.restart.n}} of four cells (at most
+{{x1.xt.restart.max}} points), so these ASRs are lower bounds. Third, these are exploratory 95\% intervals
+with three seeds per cell; the Holm correction across the X family is given below. X1 does not change the
+H1--H3 labels.
+
+\textbf{SVHN (X8).} The three contrasts again have the same sign as on CIFAR-10: architecture
+{{x8.arch.est}} ({{x8.arch.label}}), recipe {{x8.rec.est}} ({{x8.rec.label}}) and interaction
+{{x8.int.est}} ({{x8.int.label}}); each agrees in direction with CIFAR-10 ({{x8.arch.pair}},
+{{x8.rec.pair}}, {{x8.int.pair}}). On SVHN, however, all three contrasts come almost entirely from one cell.
+The ViT trained with recipe A learned SVHN poorly (clean accuracy {{x8.clean.V-A}}\%, against
+{{x8.clean.R-A}}\%--{{x8.clean.R-B}}\% in the other cells) and its ASR is near the ceiling
+({{x8.asr.V-A}}\%; R-A {{x8.asr.R-A}}\%, R-B {{x8.asr.R-B}}\%, V-B {{x8.asr.V-B}}\%). Under recipe A the
+ViT--ResNet gap is {{x8.simple.VA-RA.est}}; under recipe B it is {{x8.simple.VB-RB.est}}, an interval that
+includes zero. This is absence of evidence, not evidence of equivalence. Among the ResNets, recipe B changes
+the ASR by only {{x8.simple.RB-RA.est}} points, so the recipe effect on SVHN also comes mainly from the ViT
+({{x8.simple.VB-VA.est}}). With three seeds per cell, these $t$-based intervals can extend beyond the
+possible range of an ASR difference. On the logit scale the interaction is {{x8.intlogit.est}}
+({{x8.intlogit.label}}); by the pre-registered rule the SVHN interaction is therefore scale-dependent. The
+large ASR-scale interaction may partly reflect the ceiling and the seed-to-seed instability of V-A. On the
+images that all compared models classify correctly (S2) the signs stay the same (architecture
+{{x8.s2.arch.est}}, recipe {{x8.s2.rec.est}}, interaction {{x8.s2.int.est}}). Without seed 1, that is with
+two seeds per cell, the three labels become {{x8.noseed1.arch.label}}, {{x8.noseed1.rec.label}} and
+{{x8.noseed1.int.label}}; with so few degrees of freedom this partly reflects lost power. In the SVHN attack
+checks, doubling the restarts raised the attack-val ASR by more than one point in {{x8.xt.restart.n}} of
+four cells (at most {{x8.xt.restart.max}} points), and more steps changed it by at most
+{{x8.xt.steps.max}} points. We therefore read SVHN as follows: with the ViT-style recipe we detect no
+architecture gap, and all three SVHN contrasts rest on a recipe-A ViT that did not train well. On SVHN both
+recipes are used without horizontal flips (pre-registered).
+
+\section{Deviations from the pre-registration}\label{app:deviations}
+All deviations and clarifications are logged with date, reason and effect in the supplementary deviation
+log. The ones that affect the analysis are: DV13 (attack runs stop for an image once it succeeds; does not
+change success flags in exact arithmetic), DV25 (compute-driven scope reduction, before any test image was
+read), DV27 (continuation after the failed gates G3 and G6 with an unchanged attack; restart sensitivity
+2R), DV28--DV29 (cross-dataset replications added as exploratory addenda), DV32 (reporting decisions after
+the Phase 4 audit, including the step-size check at the offset placement, which is post hoc) and DV33
+(clarification of the replication labels before their results).
+
+\section{Analyses that were not run}\label{app:notrun}
+Because of the compute budget (DV25), the following pre-registered analyses were not run and are named
+here so that their absence is visible: worst-of-$k$ locations; the Bai-style protocol on test data;
+the S1 checkpoint-matching analysis; natural occlusion; H4 at configurations other than $c^*$; and the
+exploratory trainings X2, X5 and X6.
+
+\end{document}

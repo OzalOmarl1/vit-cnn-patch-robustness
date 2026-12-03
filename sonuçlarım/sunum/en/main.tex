@@ -1,0 +1,402 @@
+% English slide deck (Beamer, 16:9). Do not type numbers here: every result is a double-brace key
+% placeholder filled from results/ by scripts/build_papers.py (CLAUDE.md rule 2). Same keys, figures and
+% tables as the manuscripts; the Turkish deck (../tr/main.tex) has the same frames and the same keys.
+\documentclass[aspectratio=169,11pt,xcolor=table]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,sectionpage=none]{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage[round]{natbib}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\definecolor{resnet}{HTML}{257DE0}
+\definecolor{vit}{HTML}{F47230}
+\definecolor{ink}{HTML}{23373B}
+\definecolor{soft}{HTML}{EEF4FC}
+\definecolor{warm}{HTML}{FDF0E8}
+\setbeamercolor{alerted text}{fg=vit!85!black}
+\setbeamercolor{block title}{bg=ink!12,fg=ink}
+\setbeamercolor{block body}{bg=ink!4}
+\metroset{block=fill}
+\newcommand{\pending}[1]{\colorbox{red!12}{\textcolor{red!70!black}{\scriptsize\sffamily[#1]}}}
+\newcommand{\dA}{\Delta_{\mathrm{arch}}}
+\newcommand{\hdA}{\hat{\Delta}_{\mathrm{arch}}}
+\newcommand{\dR}{\Delta_{\mathrm{rec}}}
+\newcommand{\hdR}{\hat{\Delta}_{\mathrm{rec}}}
+\newcommand{\dI}{\Delta_{\mathrm{int}}}
+\newcommand{\hdI}{\hat{\Delta}_{\mathrm{int}}}
+\newcommand{\dC}{\Delta_{\mathrm{cm}}}
+\newcommand{\dL}{\Delta_{\mathrm{align}}}
+\newcommand{\R}{\textcolor{resnet}{\textbf{ResNet}}}
+\newcommand{\V}{\textcolor{vit}{\textbf{ViT}}}
+\newcommand{\bignum}[1]{{\fontsize{26}{30}\selectfont\bfseries #1}}
+\newcommand{\src}[1]{\par\vfill{\scriptsize\color{ink!60}#1}}
+
+\title{Is ViT Really More Robust to Adversarial Patches Than CNNs?}
+\subtitle{A Training-Recipe-Controlled Study}
+\author{[Author name: TODO]}
+\institute{Pre-registered $2\times2$ study on CIFAR-10, with CIFAR-100 and SVHN replications}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% ----------------------------------------------------------------------
+\begin{frame}{The question}
+Published comparisons of ViTs and CNNs under adversarial patches \alert{disagree}:
+\begin{itemize}
+\item \citet{bai2021transformers}: DeiT-S much more robust than ResNet-50, but the gap closed and reversed
+  once the CNN received transformer augmentations.
+\item \citet{gu2022vitpatch}: with the same training setting, DeiT was \emph{more vulnerable}.
+\item \citet{fu2022patchfool}, \citet{croce2022interplay}: different attacks, different conclusions.
+\end{itemize}
+\medskip
+\begin{block}{The confound}
+The compared models were usually trained with \emph{different recipes}. Is the difference the
+architecture, or the recipe?
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Design: architecture $\times$ recipe}
+\centering
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{r|C{0.3\linewidth}|C{0.3\linewidth}}
+ & \textbf{Recipe A} (CNN-style) & \textbf{Recipe B} (ViT-style, DeiT) \\ \hline
+\R-18 & \cellcolor{soft} R-A & \cellcolor{soft} R-B \\ \hline
+\V{} (matched parameters) & \cellcolor{warm} V-A & \cellcolor{warm} V-B \\ \hline
+\end{tabular}
+
+\bigskip
+\raggedright\small
+\begin{itemize}
+\item Trained from scratch on CIFAR-10, $E={}${{budget_lock.E}} epochs, $S={}${{budget_lock.S}} independently
+  trained models per cell. Parameters: {{phase0.arch_selection.resnet18_params}} vs
+  {{phase0.arch_selection.vit_selected_params}}.
+\item A: SGD, crop + flip. B: AdamW, RandAugment, mixup/CutMix, label smoothing.
+\item Extra cells: B-mix (CutMix $\rightarrow$ mixup, for H4) and V-A-long ($2E$ epochs, exploratory).
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Attack and evaluation}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\small
+\textbf{Threat model.} Digital, white-box, untargeted. An $s\times s$ square is replaced by arbitrary pixel
+values; the location is random but the same for every model.
+
+\medskip
+\textbf{Optimization.} Signed-gradient ascent on cross-entropy and logit margin, float32;
+$\alpha={}${{attack_calibration.alpha}}, $K={}${{attack_calibration.K}} steps, $R={}${{attack_calibration.R}}
+restarts, chosen by pre-written rules on held-out attack-val.
+
+\medskip
+\textbf{Measure.} Attack success rate (ASR): share of correctly classified images that become
+misclassified. Primary configuration $c^*={}$s{{p4.c_star}}a.
+\end{column}
+\begin{column}{0.44\textwidth}
+\begin{block}{Six validity gates, before any test image}
+\small
+\begin{itemize}
+\item No sign of gradient masking: gradient-free search never beat the attack (G5).
+\item Two gates failed (G3 restarts, G6 Bai-style check), and we report them.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Pre-registered hypotheses and decision rules}
+\small
+\begin{tabular}{lll}
+\toprule
+& Contrast & Prediction \\
+\midrule
+H1 & architecture main effect $\dA$ & none (literature disagrees) \\
+H2 & recipe main effect $\dR$ & recipe B lowers ASR \\
+H3 & interaction $\dI$ & none \\
+H4 & CutMix inside recipe B $\dC$ & CutMix lowers ASR (secondary) \\
+H5 & patch–token-grid alignment $\dL$ & matters more for ViT (secondary) \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{itemize}
+\item Smallest effect of interest $\delta=3$ ASR points; labels include \emph{equivalent} and
+  \emph{inconclusive}.
+\item Interval = seed variance + image bootstrap; Bonferroni 98.33\% for H1--H3.
+\item Clean-accuracy gap $>3$ points $\Rightarrow$ the label is flagged, never changed.
+\item Frozen before any model was trained (git tag \texttt{prereg-v1}).
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Results per cell}
+\centering
+\begin{minipage}{0.86\textwidth}
+{{fig.cells}}
+\end{minipage}
+\src{Points: independently trained models (circles ResNet-18, triangles ViT); bars: cell means. ASR at
+s{{p4.c_star}}a on {{p4.n_images}} test images.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Finding 1: with the recipe fixed, the ViT is more vulnerable}
+\begin{columns}[c]
+\begin{column}{0.42\textwidth}
+\centering
+\bignum{{{p4.H1.theta}}}\\[0.3em]
+ASR points, $\hdA$\\
+98.33\% CI {{p4.H1.ci}}\\[0.5em]
+\alert{\textbf{{{p4.H1.label}}}}
+\end{column}
+\begin{column}{0.54\textwidth}
+\begin{itemize}
+\item Under recipe A: {{p4.simple.VA-RA.est}}
+\item Under recipe B: {{p4.simple.VB-RB.est}}
+\item On images that \emph{all} models classify correctly (S2): {{p4.s2.H1.est}}
+\item With twice the restarts: {{sg3b.H1.est}}
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Finding 2: the recipe matters more than the architecture}
+\begin{columns}[c]
+\begin{column}{0.42\textwidth}
+\centering
+\bignum{{{p4.H2.theta}}}\\[0.3em]
+ASR points, $\hdR$\\
+98.33\% CI {{p4.H2.ci}}\\[0.5em]
+\alert{\textbf{{{p4.H2.label}}}}
+\end{column}
+\begin{column}{0.54\textwidth}
+\begin{itemize}
+\item Recipe B lowers the ASR of both families: ResNet {{p4.simple.RB-RA.est}}, ViT
+  {{p4.simple.VB-VA.est}}.
+\item Larger in absolute value than the architecture effect.
+\item \textbf{H4:} replacing CutMix by mixup raises the ASR by {{p4.H4.theta}} points
+  (95\% CI {{p4.H4.ci}}, {{p4.H4.label}}). CutMix carries a large part of the recipe effect.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Finding 3: an unmatched comparison reverses the direction}
+\small Gu-style fooling rate on images that all models of both compared cells classify correctly:
+\bigskip
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\centering
+\textbf{Recipe matched}\\ \V{}-B vs \R{}-B\\[0.4em]
+\bignum{{{p4.gu.VB-RB.theta}}}\\[0.2em]
+95\% CI {{p4.gu.VB-RB.ci}}\\[0.3em]
+ViT looks \alert{more vulnerable}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\textbf{Recipe not matched}\\ \V{}-B vs \R{}-A\\[0.4em]
+\bignum{{{p4.gu.VB-RA.theta}}}\\[0.2em]
+95\% CI {{p4.gu.VB-RA.ci}}\\[0.3em]
+ViT looks \alert{more robust}
+\end{column}
+\end{columns}
+\bigskip
+\begin{block}{}
+Both directions reported in the literature appear in one experiment. Which one you see depends on the
+recipe.
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{What did not hold}
+\textbf{H3, interaction:} $\hdI={}${{p4.H3.theta}}, 98.33\% CI {{p4.H3.ci}} $\Rightarrow$
+\alert{{{p4.H3.label}}}.
+\begin{itemize}
+\item The point estimate suggests recipe B narrows the gap, but the interval includes zero.
+\item Some secondary analyses exclude zero (S2: {{p4.s2.H3.est}}). By the pre-registered wording rule the
+  claim stays ``inconclusive''.
+\end{itemize}
+\medskip
+\textbf{H5, alignment:} {{p4.H5.theta}} points, 95\% CI {{p4.H5.ci}} $\Rightarrow$ \alert{{{p4.H5.label}}}.
+\begin{itemize}
+\item Opposite to the prediction under this attack. A smaller step size helps the aligned ViT attack most,
+  so the bias works \emph{against} H5.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{All contrasts and their robustness}
+\centering
+\begin{minipage}{0.78\textwidth}
+{{fig.contrasts}}
+\end{minipage}
+\src{Black: primary analysis; squares: twice the restarts; triangles: commonly correct images (S2).
+Dotted lines: $\pm\delta$.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{The clean-accuracy confound}
+\begin{columns}[T]
+\begin{column}{0.46\textwidth}
+\small Clean accuracy, full test set (\%):\par\medskip
+\begin{tabular}{lr}
+\toprule
+R-A & {{clean.full.R-A}} \\
+R-B & {{clean.full.R-B}} \\
+V-A & {{clean.full.V-A}} \\
+V-B & {{clean.full.V-B}} \\
+V-A-long ($2E$) & {{clean.full.V-A-long}} \\
+\bottomrule
+\end{tabular}
+\end{column}
+\begin{column}{0.5\textwidth}
+\small
+\begin{itemize}
+\item Largest gap: {{clean.full.flag.h123}} points (H1--H3), so every label is \alert{flagged}.
+\item On commonly correct images the architecture effect remains: {{p4.s2.H1.est}}.
+\item S2 reduces the confound but cannot remove it. Checkpoint matching (S1) was not run.
+\item Training V-A twice as long did not raise its clean accuracy.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Is the attack strong enough?}
+\begin{itemize}
+\item \textbf{Twice the restarts} (all seeds, four cells): no label changed. Shifts {{sg3b.H1.shift}},
+  {{sg3b.H2.shift}}, {{sg3b.H3.shift}} points for H1--H3.
+\item \textbf{Half the step size} (exploratory): ViT ASR rose, ResNet ASR changed little. The architecture
+  contrast moved by {{xalpha.s4a.shift.d_arch}} points, \emph{in the direction of H1}.
+\item \textbf{Gradient-free search} never beat the gradient attack (G5): no sign of gradient masking.
+\end{itemize}
+\begin{block}{Reading}
+ViT ASRs are lower bounds. If anything, the architecture effect is \emph{underestimated}.
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Exploratory: where the patch is placed}
+\centering
+\begin{minipage}{0.86\textwidth}
+{{fig.location}}
+\end{minipage}
+\src{ResNet ASR falls with distance from the centre (R-A {{x3b.R-A.b0}}\% $\rightarrow$ {{x3b.R-A.b3}}\%); ViT
+ASR is almost flat (V-A {{x3b.V-A.b0}}\% $\rightarrow$ {{x3b.V-A.b3}}\%). Pre-registered exploratory
+analysis; the mechanism was not tested.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Exploratory: the families fail differently}
+\begin{itemize}
+\item \textbf{Which images break (Jaccard of broken sets).} Within a cell: R-A {{x3a.within.R-A}}, V-A
+  {{x3a.within.V-A}}. Between families with the same recipe: R-A/V-A {{x3a.between.R-A|V-A}}, R-B/V-B
+  {{x3a.between.R-B|V-B}}.
+\item The two families are vulnerable on \emph{different} images, not only to a different degree.
+\item \textbf{Longer ViT training (X0):} V-A-long $-$ V-A = {{x0.L1.est}} ({{x0.L1.label}}). Sensitivity to
+  training length could not be determined.
+\item \textbf{Interaction on the probit scale (X3c):} {{x3c.est}}, also includes zero.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Replication on other datasets (exploratory)}
+\centering\scriptsize
+{{table.xrep}}
+\src{Three seeds per cell, 95\% CIs. Only the direction of each contrast is compared across datasets, not
+the ASR level.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Limitations}
+\begin{itemize}
+\item One CNN and one ViT, trained from scratch on $32\times32$ images. ImageNet-scale or pretrained models
+  may behave differently.
+\item The ViT cells, especially V-A, have much lower clean accuracy.
+\item ASRs are lower bounds; the bias is larger for the ViT.
+\item Reduced scope (DV25): {{p4.n_images}} test images; worst-of-$k$ locations and natural occlusion were
+  not run.
+\item Recipes A and B are two points in a large space; H4 isolates only CutMix.
+\item {{budget_lock.S}} seeds per cell; the interaction has the lowest power.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Take-aways}
+\begin{enumerate}
+\item With the recipe held fixed, the ViT was \alert{more vulnerable} to patches than the ResNet.
+\item The training recipe moved the ASR \alert{more than the architecture} did; CutMix carries much of it.
+\item An unmatched comparison \alert{reverses the sign}. ``ViT vs CNN'' without recipe control mostly
+  measures the recipe.
+\end{enumerate}
+\bigskip
+\begin{block}{Practical advice}
+Report the training recipe, compare architectures under the same recipe, and vary the patch location.
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Responsible research}
+\small
+\begin{itemize}
+\item Defensive evaluation with a standard digital white-box attack. No physical patches, no deployed
+  systems.
+\item We release the evaluation harness and training code, \emph{not} optimized patches or attacked images.
+\item Pre-registration, deviation log and verbatim audit reports. Every number on these slides is filled
+  from recorded result files by a script.
+\item Compute: one laptop GPU (RTX 4050, 6 GB), at most {{compute.total}} GPU hours.
+\item An AI coding assistant supported implementation, analysis and drafting; the authors are responsible
+  for the content.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[standout]
+Thank you. Questions?
+\end{frame}
+
+% ====================================================================== backup
+\appendix
+\begin{frame}{Backup: confirmatory table}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+{{table.confirmatory}}
+\src{$^\dagger$ clean-accuracy flagged. S2: commonly correct images, 95\%. 2R: twice the restarts.}
+\end{frame}
+
+\begin{frame}{Backup: validity gates (attack-val, {{p2.n_images}} images)}
+\centering\small
+{{table.gates}}
+\src{G3: doubling restarts raised attack-val ASR by up to {{p2.G3.max}} points. G6: Gu-style direction held;
+Bai-style check at the floor (robust accuracy V-B {{p2.G6.bai.VB}}\% vs R-A {{p2.G6.bai.RA}}\%).}
+\end{frame}
+
+\begin{frame}{Backup: halving the step size}
+\centering\small
+{{table.xalpha}}
+\src{Seed-1 models, attack-val, exploratory. Changes no label.}
+\end{frame}
+
+\begin{frame}{Backup: clean accuracy and ASR per cell}
+\centering\scriptsize
+{{table.clean}}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+\tiny
+\bibliographystyle{tmlr}
+\bibliography{references}
+\end{frame}
+
+\end{document}

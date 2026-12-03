@@ -1,0 +1,742 @@
+% Türkçe TMLR makalesinin kaynağı. Buraya sayı yazılmaz: her sonuç çift süslü parantezli bir anahtar
+% yer tutucusudur ve scripts/build_papers.py tarafından results/ içinden doldurulur (CLAUDE.md kural 2).
+% "% C.." yorumları docs/claim_support.tsv'deki destek satırını gösterir.
+\documentclass[10pt]{article}
+\usepackage{tmlr}            % anonim gönderim; [preprint] veya [accepted] yalnızca hakem sürecinden sonra
+\input{math_commands.tex}
+\usepackage[shorthands=off,turkish]{babel}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{array}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\newcommand{\pending}[1]{\colorbox{red!12}{\textcolor{red!70!black}{\scriptsize\sffamily[#1]}}}
+\newcommand{\dA}{\Delta_{\mathrm{arch}}}
+\newcommand{\hdA}{\hat{\Delta}_{\mathrm{arch}}}
+\newcommand{\dR}{\Delta_{\mathrm{rec}}}
+\newcommand{\hdR}{\hat{\Delta}_{\mathrm{rec}}}
+\newcommand{\dI}{\Delta_{\mathrm{int}}}
+\newcommand{\hdI}{\hat{\Delta}_{\mathrm{int}}}
+\newcommand{\dC}{\Delta_{\mathrm{cm}}}
+\newcommand{\hdC}{\hat{\Delta}_{\mathrm{cm}}}
+\newcommand{\dL}{\Delta_{\mathrm{align}}}
+\newcommand{\hdL}{\hat{\Delta}_{\mathrm{align}}}
+\makeatletter
+\renewenvironment{abstract}{\vskip.075in\centerline{\large\bf\sffamily Özet}\vspace{0.5ex}\begin{quote}}{\par\end{quote}\vskip 1ex}
+\makeatother
+
+\title{ViT Yama Saldırılarına Karşı CNN'lerden Gerçekten Daha mı Dayanıklı?\\Eğitim Tarifi Kontrollü Bir Çalışma}
+\author{\name Anonymous authors}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Yayımlanmış karşılaştırmalar, görüntü dönüştürücülerin (vision transformer, ViT) adversarial yamalara
+(adversarial patch) karşı evrişimli sinir ağlarından (convolutional neural network, CNN) daha dayanıklı
+olup olmadığı konusunda uyuşmuyor. Karşılaştırılan modeller de çoğunlukla farklı eğitim tarifleriyle
+(training recipe) eğitilmişti. Bu iki etkeni CIFAR-10 üzerinde ön kayıtlı (pre-registered) bir $2\times2$
+faktöriyel çalışmayla ayırıyoruz: ResNet-18 ile parametre sayısı eşlenmiş bir ViT'in her biri CNN tarzı
+bir tarifle (A) ve ViT tarzı bir tarifle (B) eğitildi. Her hücrede {{budget_lock.S}} bağımsız eğitilmiş
+model ve tek bir kalibre edilmiş beyaz kutu (white-box) yama saldırısı kullanıldı. Tarif sabit
+tutulduğunda ViT daha kırılgandı: mimarinin saldırı başarı oranı (attack success rate, ASR) üzerindeki ana
+etkisi {{p4.H1.theta}} puandı (%98,33 GA {{p4.H1.ci}}; etiket {{p4.H1.label}}). ViT tarzı tarif ASR'yi
+ortalama {{p4.H2.theta}} puan değiştirdi ({{p4.H2.ci}}; {{p4.H2.label}}); bu etki mimari etkisinden
+büyüktür. Etkileşim {{p4.H3.label}} çıktı ({{p4.H3.est}}). Tarifler eşlenmediğinde yön tersine döner: B
+tarifiyle eğitilmiş bir ViT'in kandırma oranı, A tarifiyle eğitilmiş bir ResNet'inkinden düşüktü
+({{p4.gu.VB-RA.est}} puan). Dolayısıyla tarif, önceki çalışmaların neden uyuşmadığını açıklayabilir. ViT
+hücrelerinin temiz doğruluğu da daha düşüktü; bu yüzden her etiket temiz doğruluk bayrağı taşır. Mimari
+etkisi, tüm modellerin doğru sınıfladığı görüntülerde de sürdü ({{p4.s2.H1.est}}). Yeniden başlatma
+(restart) sayısını iki katına çıkarmak hiçbir etiketi değiştirmedi. Keşifsel bir kontrolde daha küçük bir
+adım boyu ViT başarı oranlarını artırdı; bu nedenle raporlanan ViT kırılganlığı bir alt sınırdır. Ön kayıtlı
+keşifsel bir analizde ResNet'te başarı, yamanın görüntü merkezine uzaklığı arttıkça belirgin biçimde
+düştü; ViT'te ise başarı konuma bağlı değildi. Hücre başına üç modelle yapılan keşifsel tekrarlarda üç
+karşıtlık CIFAR-100'de ve SVHN'de (yatay çevirme olmadan; etkileşim \%95 düzeyinde ve ASR ölçeğinde)
+aynı yönde çıktı. SVHN'de üçü de zayıf eğitilmiş A tarifli ViT'ten geldi. B tarifinde ViT ile ResNet
+arasındaki fark CIFAR-100'de {{x1.simple.VB-RB.est}} puandı, SVHN'de ise saptanamadı
+({{x8.simple.VB-RB.est}}). Değerlendirme düzeneğini ve eğitim kodunu yayımlıyoruz;
+optimize edilmiş yamaları yayımlamıyoruz.
+\end{abstract}
+
+% ======================================================================
+\section{Giriş}\label{sec:intro}
+
+Adversarial yamalar, görüntünün küçük ve bitişik bir bölgesindeki tüm pikselleri değiştirir
+\citep{brown2017patch}.\footnote{Uygulama, analiz betikleri, denetim ve taslak yazımı için bir yapay zekâ kodlama asistanı
+kullanıldı; kaynakçadan önceki yapay zekâ araçlarının kullanımı beyanına bakınız. Tüm içerikten
+yazarlar sorumludur.} Bir sınıflandırıcının yerel kanıta ne kadar dayandığını sınamanın yaygın bir
+yoludur. Görüntü dönüştürücüler \citep{dosovitskiy2021vit} ResNet \citep{he2016resnet} gibi CNN'lerle
+rekabet edebilir hâle geldiğinden beri, birçok çalışma hangi ailenin bu yamalara karşı daha dayanıklı
+olduğunu sordu. Verilen yanıtlar birbiriyle uyuşmuyor.
+
+\citet{bai2021transformers}, ImageNet üzerinde bir ResNet-50'yi standart bir CNN tarifiyle, bir DeiT-S'yi
+ise kısaltılmış bir DeiT tarifiyle benzer temiz doğruluğa kadar eğitti. Kara kutu (black-box) bir doku
+yaması saldırısına \citep{yang2020patchattack} karşı DeiT-S çok daha dayanıklıydı. % C01, C03, C24
+ResNet-50 tarifine DeiT tarzı veri artırımları eklediklerinde fark kapandı, ardından tersine döndü; tek
+başına en büyük kazancı CutMix sağladı. % C02
+CNN'ler dönüştürücü tarzı artırımları kullandığında dönüştürücülerin yama saldırılarına karşı daha
+dayanıklı olmadığı sonucuna vardılar. % C05
+\citet{gu2022vitpatch} ise ResNet'leri DeiT ile aynı ayarla eğitti. % C07
+Beyaz kutu bir yama saldırısı altında DeiT modelleri ResNet'lerden daha kırılgandı; buna karşın doğal
+olarak bozulmuş yamalara karşı daha dayanıklıydı. % C06
+\citet{mu2021robustselfattention}, ImageNet üzerinde önceden eğitilmiş bir ResNet-50 ile bir
+DeiT-small'u 100 sınıflı bir ImageNet alt kümesinde karşılaştırdı; yama karşıt eğitiminde iki model için
+farklı optimize ediciler kullanıldı. ViT, beyaz kutu yamalara karşı hem savunmasızken hem de yama karşıt
+eğitiminden sonra daha kırılgandı; yazarlar ViT için hiperparametre ayarının yetersiz kalmasını önemli bir
+olasılık olarak andı. % C43
+\citet{fu2022patchfool}, her biri kendi varsayılan tarifiyle eğitilmiş resmî modelleri karşılaştırdı ve
+DeiT modellerini Patch-Fool saldırılarına karşı tutarlı biçimde daha az dayanıklı buldu. % C11
+\citet{croce2022interplay} daha güçlü, açgözlü (greedy) bir beyaz kutu saldırısı kullandı; hem ViT'ler hem
+ResNet'ler önceki raporların düşündürdüğünden daha az dayanıklıydı ve dönüştürücü tabanlı modeller
+adversarial yamalara karşı zorunlu olarak daha kırılgan değildi. % C14, C20, C28
+
+Bu çalışmalar aynı anda birden fazla etkende ayrışır: saldırı, yama bütçesi, ölçü, yamanın token
+ızgarasına (token grid) göre yerleşimi ve eğitim tarifi. % C03, C09, C13, C37
+\citet{gu2022vitpatch}, farklı ayarlarla eğitilmiş modeller arasındaki dayanıklılık farklarının yalnızca
+mimariye atfedilemeyeceğini belirtir. % C08
+Bu nedenle tarif, uyuşmazlık için aday bir açıklamadır. Taradığımız literatür içinde, tek bir yama saldırısı
+altında mimariyi ve tarifi birbirinden bağımsız değiştiren bir çalışma bulmadık:
+\citet{bai2021transformers} tarifi yalnızca bir yönde değiştirdi (bir CNN dönüştürücü artırımları aldı) ve
+CNN tarzı tarifle eğitilmiş bir ViT'i değerlendirmedi. % C02, C04
+En yakından incelediğimiz beş çalışmanın ana metninde, ana yama karşılaştırması için birden fazla bağımsız
+eğitilmiş modele dayanan sonuçlar veya belirsizlik aralıkları bulmadık. % C19
+
+Soruyu $2\times2$ faktöriyel bir tasarımla inceliyoruz: mimari (ResNet-18 ile parametre sayısı eşlenmiş küçük
+bir ViT) ile eğitim tarifi (CNN tarzı tarif A ile ViT tarzı tarif B) çaprazlanır. Tüm hücreler CIFAR-10
+üzerinde \citep{krizhevsky2009cifar} sıfırdan, aynı epoch sayısıyla ve birkaç seed ile eğitilir; hepsi tek
+bir kalibre edilmiş beyaz kutu yama saldırısıyla değerlendirilir. Tasarım, mimarinin ana etkisini, tarifin
+ana etkisini ve bunların etkileşimini ayırır. Analiz planı, karar kuralları ve saldırı kalibrasyon
+kuralları herhangi bir model eğitilmeden önce ön kayda alındı ve donduruldu (Bölüm~\ref{sec:setup}).
+
+\paragraph{Bulgular.} (i) Tarif sabit tutulduğunda ViT, ResNet'ten daha kırılgandır (H1, {{p4.H1.label}}).
+(ii) CIFAR-10'da tarif etkisi mimari etkisinden büyüktür: B tarifi iki mimarinin de ASR'sini düşürür (H2,
+{{p4.H2.label}}). (iii) Tarifler eşlenmediğinde, ViT tarzı tarifle eğitilmiş bir ViT, CNN tarzı tarifle
+eğitilmiş bir ResNet'ten \emph{daha} dayanıklı görünür. Böylece literatürde bildirilen iki yön tek bir
+deneyde ortaya çıkar ve hangisinin gözlendiği tarife bağlıdır. (iv) B tarifi içinde CutMix ASR'yi düşürür
+(H4, {{p4.H4.label}}). (v) Öngörümüzün aksine, ızgara hizalaması ViT için daha önemli değildi (H5,
+{{p4.H5.label}}). (vi) Sonuçlar; yeniden başlatma sayısını iki katına çıkarmaya, kalibrasyon modellerini
+çıkarmaya, en küçük ilgi çekici etki büyüklüğünü değiştirmeye ve analizi ortak doğru görüntülerle
+sınırlamaya dayanıklıdır. ViT hücrelerinin temiz doğruluğu daha düşüktür; her etiketi bayraklıyoruz ve bu
+bayrağın neye izin verip neye vermediğini raporluyoruz.
+
+\paragraph{Katkılar.} Bildiğimiz kadarıyla, taradığımız literatür içinde (Bölüm~\ref{sec:related}; tarama
+kaydı ek materyalde):
+\begin{enumerate}
+\item Adversarial yama dayanıklılığı için mimari $\times$ tarif tasarımının dört hücresini tek bir beyaz kutu
+saldırısı altında, hücre başına {{budget_lock.S}} eğitim seed'i ve aralık tahminleriyle ölçüyoruz. Buna CNN
+tarzı tarifle eğitilmiş bir ViT de dahildir; bu hücre için yama sonucu bulmadık.
+\item En küçük ilgi çekici etki büyüklüğüne (smallest effect size of interest) sahip üç doğrulayıcı hipotezi
+ve eşdeğerlik ile sonuçsuzluk durumlarını da içeren karar etiketlerini ön kayda alıyor, sonuçları başarısız
+olan geçerlilik kapıları dahil etiketlendiği biçimde raporluyoruz.
+\item Tarifin, ViT--CNN karşılaştırmasında yayımlanmış iki yönü de nasıl üretebildiğini tek bir deneyde
+gösteriyoruz.
+\item İki aileyi daha da ayıran ön kayıtlı keşifsel analizleri raporluyoruz: başarının konuma bağımlılığı
+ve kırılan görüntülerin örtüşmesi.
+\item Eğitim kodunu ve değerlendirme düzeneğini yayımlıyoruz; optimize edilmiş yamaları ve eğitilmiş
+ağırlıkları yayımlamıyoruz (Bölüm~\ref{sec:ethics}).
+\end{enumerate}
+İddialar, CIFAR ölçeğindeki iki somut modelle sınırlıdır (Bölüm~\ref{sec:limitations}).
+\citet{bai2021transformers} ana soruyu ImageNet üzerinde sordu; çalışmamız onun yerini almaz, daha küçük
+ölçekte kontrollü ve çok seed'li bir tamamlayıcıdır. % C01, C02, C05, C24
+
+% ======================================================================
+\section{İlgili çalışmalar}\label{sec:related}
+
+\paragraph{Adversarial yamalar altında ViT ve CNN.} Bizimkine en yakın dört çalışma vardır.
+\citet{bai2021transformers}, ImageNet üzerinde ResNet-50 ile DeiT-S'yi eşit epoch'lu, kısmen birleştirilmiş
+bir düzenekte ve kara kutu bir doku yaması saldırısıyla karşılaştırdı. % C01, C03, C24
+\citet{gu2022vitpatch}, DeiT ayarıyla eğitilmiş ResNet/DeiT çiftleri kurdu ve yama piksellerini değiştiren
+çok adımlı, beyaz kutu, çapraz entropi saldırısı kullandı. % C07, C10
+Yamaları varsayılan olarak DeiT girdi yamalarıyla hizalıydı; hizasız bir yerleşim DeiT'in kandırma oranını
+düşürdü, ancak DeiT, ResNet'ten daha kırılgan kaldı. % C09
+Bir ekte, eğitim ayarlarının CIFAR-10 üzerindeki bir ResNet-18'in kandırma oranını belirgin biçimde
+değiştirdiğini gösterirler. % C29
+\citet{fu2022patchfool}, ViT girdi yamalarının tamamını bozan ve bu nedenle yapısı gereği token ızgarasıyla
+hizalı olan Patch-Fool'u önerdi ve resmî önceden eğitilmiş modelleri karşılaştırdı. % C11, C21
+\citet{croce2022interplay}, önceki ViT değerlendirmelerinin çoğunlukla hizalı yamalar kullandığına dikkat
+çekti, hizalı ve hizasız konumları karşılaştırdı ve marj kaybı üzerinde açgözlü bir saldırı kullandı.
+% C13, C20
+Bu saldırıyla, doğal yolla eğitilmiş DeiT-S iki yerleşimde de sıfır dayanıklı doğruluğa ulaştı. % C28
+Ölçüler de farklıdır: \citet{gu2022vitpatch} karşılaştırılan iki modelin de doğru sınıfladığı görüntülerde
+kandırma oranını (fooling rate) raporlarken \citet{bai2021transformers} ve \citet{fu2022patchfool} dayanıklı
+doğruluğu (robust accuracy) raporlar. % C37
+Başka çalışmalar ViT'e özgü yama saldırılarını inceler: \citet{shao2023gpatch}, önceki ViT yama
+saldırılarının girdi yamalarıyla hizalanmayı varsaydığını savunur ve konumdan bağımsız bir yama üreteci
+önerir (özet düzeyinde ifade); % C33
+\citet{soniya2024vitpatch} ise CIFAR-10 dahil birkaç veri kümesinde ViT'lere tek ve çok yamalı saldırıları
+inceler; özetleri tarif kontrolünden söz etmez. % C34
+Daha önceki yama saldırıları arasında LaVAN \citep{karmon2018lavan} vardır.
+
+\paragraph{Tarifi veya eğitimi kontrol eden dayanıklılık karşılaştırmaları.} RobustART, ImageNet üzerinde
+birçok mimariyi ve eğitim tekniğini $\ell_p$ adversarial, doğal ve sistem gürültüsüne karşı karşılaştırır;
+yama saldırılarını içermez \citep{tang2021robustart}. % C16
+Diğer tüm ayarları sabit tutarak her eğitim tekniğini açıp kapatır ve hizalanmış ayarlar altında
+dönüştürücülerin $\ell_p$ gürültüsüne karşı CNN'lerden daha dayanıklı olduğunu bildirir. % C30
+Dolayısıyla mimari $\times$ eğitim tekniği tasarımı genel olarak yeni değildir; bildiğimiz kadarıyla dört
+hücresiyle birlikte adversarial yamalara uygulanmamıştır. \citet{pinto2022impartial}, ViT/Swin ile
+BiT/ConvNeXt'i tariflerini değiştirmeden karşılaştırır ve yama saldırılarına değil, dağılım dışı örnek
+tespitine, kalibrasyona ve yanlılıklara odaklanır. % C15
+\citet{tian2024vitdesign}, hangi ViT tasarımlarının ve artırımların yaygın bozulmalara karşı dayanıklılığı
+artırdığını inceler (özet düzeyinde ifade). % C35
+
+\paragraph{Doğal yamalar ve örtme.} \citet{lee2023patchmixing}, ConvNeXt ve Swin'i Patch Mixing ile ve
+onsuz eğitir; bu artırım ConvNeXt'e Swin'e benzer bir yama seçiciliği kazandırır ve örtmeye karşı
+dayanıklılığı CNN'lerde artırır, ViT'lerde ise açık biçimde artırmaz. % C17, C18
+Değerlendirmeleri adversarial optimizasyon değil, sabit ızgaralarda doğal yama değişimi kullanır. % C22
+
+\paragraph{ViT'lerin adversarial dayanıklılığı ve saldırı değerlendirmesi.} Birçok çalışma ViT'lerin ve
+CNN'lerin $\ell_p$ dayanıklılığını karşılaştırır \citep{mahmood2021vitadv,bhojanapalli2021understanding,
+naseer2021intriguing,paul2022robustlearners,benz2021mixer}. Saldırımız işaretli gradyanlarla izdüşümlü
+gradyan yükselişini \citep{madry2018pgd} izler ve bir logit marj kaybı \citep{carlini2017cw} ekler. Zayıf
+veya maskelenmiş gradyanlar modelleri olduklarından daha dayanıklı gösterebilir
+\citep{athalye2018obfuscated}; ViT'ler için \citet{jain2024aas}, dikkat softmax'ındaki kayan nokta alt
+taşmasının gradyan maskeleme (gradient masking) gibi davranabileceğini savunur (özet düzeyinde ifade). % C32
+Bu kaygılar float32 saldırımızın ve geçerlilik kapılarımızın gerekçesidir (Bölüm~\ref{sec:gates}).
+
+% ======================================================================
+\section{Çalışma tasarımı}\label{sec:design}
+
+\subsection{Faktöriyel tasarım}
+Tablo~\ref{tab:cells} hücreleri listeler. Doğrulayıcı (confirmatory) hücreler $2\times2$ bir tasarım
+oluşturur. İki ikincil hücre B tarifinde CutMix yerine mixup kullanır (B-mix); bir keşifsel hücre ise ViT'i
+A tarifiyle iki kat epoch boyunca eğitir.
+
+\begin{table}[t]
+\centering\small
+\caption{Tasarımın hücreleri. Seed = hücre başına bağımsız eğitilmiş model sayısı.}\label{tab:cells}
+\begin{tabular}{lllll}
+\toprule
+Hücre & Mimari & Tarif & Rol & Seed\\
+\midrule
+R-A & ResNet-18 (CIFAR varyantı) & A & doğrulayıcı & {{budget_lock.S.R-A}}\\
+R-B & ResNet-18 & B & doğrulayıcı & {{budget_lock.S.R-B}}\\
+V-A & küçük ViT & A & doğrulayıcı & {{budget_lock.S.V-A}}\\
+V-B & küçük ViT & B & doğrulayıcı & {{budget_lock.S.V-B}}\\
+R-Bm & ResNet-18 & B-mix & ikincil (H4) & {{budget_lock.S.R-Bm}}\\
+V-Bm & küçük ViT & B-mix & ikincil (H4) & {{budget_lock.S.V-Bm}}\\
+V-A-long & küçük ViT & A, $2E$ epoch & keşifsel & {{budget_lock.S.V-A-long}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mimariler}
+CNN, ResNet-18'in \citep{he2016resnet} yaygın CIFAR varyantıdır: adımı (stride) 1 olan $3\times3$ bir giriş
+evrişimi, maksimum havuzlama yok ve 64, 128, 256 ve 512 kanallı dört aşama; toplam örnek seyreltme
+çarpanı 8'dir. ViT \citep{dosovitskiy2021vit}, $4\times4$ piksellik yamalar ($8\times8$ token ızgarası)
+ile bir sınıf token'ı, öğrenilen konum gömmeleri, ön normalizasyonlu bloklar, GELU, 4 MLP oranı, kafa
+başına 64 boyut kullanır ve dropout içermez. Derinliği ve genişliği Faz 0'da yalnızca parametre sayısını
+kullanan bir kuralla seçildi: derinlik $\in\{6,7,8,9,10,12\}$ $\times$ genişlik $\in\{256,320,384\}$
+arasından, $\pm\%15$ içinde ResNet-18 parametre sayısına en yakın yapılandırma; eşitlikte daha sığ model.
+Kural derinlik 9 ve genişlik 320'yi seçti. Parametre sayıları: ResNet-18
+{{phase0.arch_selection.resnet18_params}}, ViT {{phase0.arch_selection.vit_selected_params}}; görüntü başına
+ileri geçiş FLOP'u: {{phase0.flops}}.
+
+\subsection{Eğitim tarifleri}
+Tarifler mimariden bağımsız sabit paketlerdir; tek istisna öğrenme oranı (learning rate, LR) ızgarasıdır. B
+tarifi hiperparametrelerini varsayılan DeiT tarifinden \citep{touvron2021deit} alır. % C38
+Tablo~\ref{tab:recipes}'te listelenmeyen uygulama ayrıntıları, eğitim kodu ilk eğitim koşusundan önce
+commit'lenerek donduruldu.
+
+\begin{table}[t]
+\centering\small
+\caption{Eğitim tarifleri. Tüm doğrulayıcı ve ikincil hücrelerde $E={}${{budget_lock.E}} epoch.}\label{tab:recipes}
+\begin{tabular}{p{0.2\linewidth}p{0.3\linewidth}p{0.34\linewidth}}
+\toprule
+Bileşen & Tarif A (CNN tarzı) & Tarif B (ViT tarzı) \\
+\midrule
+Optimizer & SGD, momentum 0,9 \citep{polyak1964momentum,sutskever2013momentum} & AdamW \citep{loshchilov2019adamw} \\
+Temel LR, batch & 0,1, 128 & $5\times10^{-4}$, 512 \\
+LR planı & kosinüs \citep{loshchilov2017sgdr} & 5 epoch ısınma \citep{goyal2017warmup} + kosinüs \\
+Ağırlık azaltma & $5\times10^{-4}$ & 0,05 \\
+Artırım & rastgele kırpma + çevirme & aynısı + RandAugment \citep{cubuk2020randaugment} \\
+Karıştırma & yok & batch başına mixup \citep{zhang2018mixup} ($p=0{,}5$) veya CutMix \citep{yun2019cutmix}; B-mix: yalnızca mixup \\
+Etiket yumuşatma & yok & 0,1 \citep{szegedy2016labelsmoothing} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+DeiT tablosunun üç okuması bize aittir (RandAugment büyüklüğü 9, standart sapma 0,5; mixup ve CutMix
+değerlerinin Beta parametreleri olarak okunması; 0,5'lik geçiş olasılığı). Bu yüzden DeiT'i birebir
+yeniden ürettiğimizi iddia etmiyoruz. % C38
+B-mix her CutMix batch'ini bir mixup batch'iyle değiştirir; böylece karıştırılmış batch'lerin payı B ile
+aynı kalır ve CutMix'e özgü etki karıştırma miktarından ayrılır. Epoch sayısı eşit olduğunda B tarifi, daha
+büyük batch'i nedeniyle A'dan yaklaşık dört kat daha az optimizer adımı atar; bu, tarif paketinin bir
+parçasıdır. Tüm hücreler aynı karma hassasiyetle eğitilir; tüm saldırılar float32'de çalışır.
+
+\subsection{Öğrenme oranı, veri ve seed'ler}
+Her doğrulayıcı ve ikincil hücre, LR'sini tarifinin temel LR'sinin $\{0{,}5\times,1\times,2\times\}$
+katları arasından, yalnızca temiz doğrulama doğruluğunu kullanarak ve hiçbir saldırı koşmadan önce seçer;
+ızgara kenarında bir uzatmaya izin verilir. Seçilen çarpanlar: {{lr_selection.cells.*.selected}}. CIFAR-10
+bölünmesi tüm seed'ler için sabittir: 45.000 eğitim görüntüsü ve sınıf dengeli bir ayrılmış havuz. Havuz
+val-clean (3.500; temiz doğruluk, LR seçimi), attack-val (1.000; saldırı kalibrasyonu ve kapılar) ve bir
+örtücü havuzu (500) olarak bölünür. Test görüntüleri yalnızca Faz 4'te, açık bir bayrak isteyen ve her
+erişimi kaydeden tek bir fonksiyonla okundu. Değerlendirme, {{p4.n_images}} görüntülük sınıf dengeli bir
+test alt kümesi kullanır (Bölüm~\ref{sec:setup}). Seed'ler başlatmayı, veri sırasını ve artırımı belirler;
+eğitimden önce commit'lendi. Eğitim kaybı sonlu olmaktan çıkan veya son val-clean doğruluğu \%40'ın altında
+kalan bir koşu dışlanır. Belirlenimcilik kapısı (iki pilotun aynı seed ile yeniden koşulması) şu sonucu
+verdi: {{determinism_gate.status}}, mod {{determinism_gate.mode}}.
+
+% ======================================================================
+\section{Saldırı ve değerlendirme protokolü}\label{sec:attack}
+
+\paragraph{Tehdit modeli.} Dijital, beyaz kutu ve hedefsiz. Saldırgan $s\times s$ bir karenin tüm
+piksellerini $[0,1]$ aralığında keyfî değerlerle değiştirir \citep{brown2017patch}; girdi normalizasyonu
+modelin parçasıdır. Saldırgan konumu seçmez: her görüntü, tüm modeller için aynı olan tohumlu rastgele bir
+konum alır. Fiziksel dünyadaki yamalar kapsam dışıdır.
+
+\paragraph{Optimizasyon.} Modeller değerlendirme modunda, yalnızca girdiye göre gradyanla, TF32 kapalı
+olarak float32'de saldırıya uğrar. İki kaybı ayrı ayrı en büyükleriz: çapraz entropi ve logit marjı
+$\max_{j\neq y} z_j - z_y$ \citep{carlini2017cw}. Her yeniden başlatma, yamayı hücreler arasında ortak
+rastgele sayılarla $U[0,1]$'den başlatır. Güncelleme işaretli gradyan adımıdır:
+$p\leftarrow\mathrm{clip}(p+\alpha\,\mathrm{sign}(\nabla_p L),0,1)$ \citep{madry2018pgd}. İlk
+$\lceil K/2\rceil$ adımda adım boyu (step size) $\alpha$, sonrasında $\alpha/2$'dir. Model bir görüntüyü
+herhangi bir (kayıp, yeniden başlatma) koşusunun herhangi bir yinelemesinde yanlış sınıflarsa görüntü
+başarıyla saldırıya uğramış sayılır. Yalnızca modelin saldırıdan önce doğru sınıfladığı görüntülere
+saldırılır. Bir yeniden denemeden sonra da süren sonlu olmayan bir gradyan Faz 4'te başarı sayılır; böylece
+sayısal sorunlar bir modeli hiçbir zaman dayanıklı göstermez.
+
+\paragraph{Yapılandırmalar.} Yama boyutları $s\in\{4,8,12\}$ pikseldir. \emph{Hizalı} bir yamanın köşesi 4
+piksellik ViT token ızgarası üzerindedir; \emph{kaydırılmış} bir yama, eşlendiği hizalı köşeden $(+2,+2)$
+piksel kaydırılır. Böylece beş yapılandırma elde edilir: s4a, s4o, s8a, s8o ve s12a. ResNet örnekleri 8
+kat seyrelttiği için ViT ızgarası CNN açısından tarafsız değildir.
+
+\paragraph{Kalibrasyon.} Attack-val üzerinde, altı doğrulayıcı ve ikincil hücrenin seed 1 modelleriyle
+adım boyu, adım sayısı $K$ ve yeniden başlatma sayısı $R$ bu sırayla, önceden yazılmış doygunluk
+kurallarıyla seçildi. Birincil yapılandırma $c^*$, her hücrede attack-val ASR'sinin $[10,90]$ içinde
+olduğu en büyük hizalı boyuttur; $c_4$ (H5), hizalı ve kaydırılmış ASR'sinin tüm hücrelerde bu bantta
+olduğu en küçük boyuttur. Seçilen değerler: $\alpha={}${{attack_calibration.alpha}},
+$K={}${{attack_calibration.K}}, $R={}${{attack_calibration.R}}, $c^*={}${{attack_calibration.c_star}},
+$c_4={}${{attack_calibration.c_4}}. Yeniden başlatma dizisi kalibrasyon sonuçları bilinmeden önce hesaplama
+gerekçesiyle kısaltıldı (Bölüm~\ref{sec:setup}); bu yüzden $R$, kısaltılmış kuralın geri dönüş değeridir.
+
+\paragraph{Geçerlilik kapıları.}\label{sec:gates} Herhangi bir test görüntüsü okunmadan önce, kalibre
+edilmiş saldırının attack-val üzerinde ön kayıtlı altı kapıyı geçmesi gerekiyordu (Tablo~\ref{tab:gates}).
+Yeniden başlatmalar iç içe olduğu ve başlatmalar ortak olduğu için G2 ve G3 büyük ölçüde kalibrasyon
+kurallarından zaten çıkar; bu yüzden onları yakınsamanın bağımsız kanıtı olarak sunmuyoruz. Asıl
+kontroller gürültü kontrolü (G4) ve gradyan maskelemeyi saptayan gradyansız aramadır (G5).
+
+\paragraph{Ölçüler ve protokoller.} Birincil ölçü ASR'dir: başlangıçta doğru sınıflanan görüntülerden
+saldırıdan sonra yanlış sınıflananların payı, yüzde puan olarak; pozitif bir ASR farkı \emph{daha kırılgan}
+demektir. Gu tarzı protokol s4a koşularını (bir ViT token'ı) yeniden kullanır ve karşılaştırılan iki
+hücrenin tüm modellerinin doğru sınıfladığı görüntülerde kandırma oranını raporlar. % C37
+Rastgele gürültü kontrolü aynı konumlara $U[0,1]$ yamalar yerleştirir.
+
+% ======================================================================
+\section{İstatistiksel analiz}\label{sec:stats}
+
+$\bar Y_c$, $c$ hücresinin seed'leri üzerinden ortalama ASR'si olsun. Karşıtlıklar şunlardır:
+$\dA=\tfrac12[(\text{V-A}-\text{R-A})+(\text{V-B}-\text{R-B})]$,
+$\dR=\tfrac12[(\text{R-B}-\text{R-A})+(\text{V-B}-\text{V-A})]$,
+$\dI=(\text{V-B}-\text{R-B})-(\text{V-A}-\text{R-A})$,
+$\dC=\tfrac12[(\text{R-Bm}-\text{R-B})+(\text{V-Bm}-\text{V-B})]$ ve
+$\dL=\tfrac12\sum_{r\in\{A,B\}}[(\text{V-}r^{\mathrm{al}}-\text{V-}r^{\mathrm{off}})-(\text{R-}r^{\mathrm{al}}-\text{R-}r^{\mathrm{off}})]$.
+Literatür uyuşmadığı için H1 ($\dA$) ve H3 ($\dI$) yönsüzdür; H2 $\dR<0$ öngörür
+(\citealt{bai2021transformers}'ın artırım ablasyonunu genelleyerek); % C02, C05
+H4 $\dC>0$, H5 ise $\dL>0$ öngörür \citep{gu2022vitpatch}. H1--H3 doğrulayıcı; H4 ve H5 ikincildir.
+
+\paragraph{Aralık.} Bir $\theta=\sum_c w_c\bar Y_c$ karşıtlığı için varyans
+$V_{\mathrm{seed}}+V_{\mathrm{img}}$'dir; burada $V_{\mathrm{seed}}=\sum_c w_c^2 s_c^2/S_c$, $V_{\mathrm{img}}$
+ise bir görüntü bootstrap'ı altındaki varyanstır ($B=10.000$; her tekrarda tüm modeller için tek bir indeks
+vektörü). Aralık, Welch--Satterthwaite $\nu$ ile
+$\hat\theta\pm t_{1-\alpha/2,\nu}\sqrt{V_{\mathrm{seed}}+V_{\mathrm{img}}}$'dir. $V_{\mathrm{img}}$'nin
+eklenmesi görüntü gürültüsünü kısmen iki kez sayar; bu da aralığı tutucu yapar. Doğrulayıcı aile
+Bonferroni düzeltmeli \%98,33 aralıklar, ikincil karşıtlıklar \%95 aralıklar kullanır.
+
+\paragraph{Karar kuralları.} En küçük ilgi çekici etki büyüklüğü $\delta=3$ ASR puanıdır. H2, H4 ve H5
+için: aralık $(-\delta,\delta)$ içindeyse EŞDEĞER; öngörülen tarafta 0'ı dışlıyor ve
+$|\hat\theta|\ge\delta$ ise DESTEKLENDİ; $|\hat\theta|<\delta$ ise YÖN DESTEKLENDİ, ETKİ KÜÇÜK; diğer
+tarafta 0'ı dışlıyorsa TERS ETKİ; aksi hâlde SONUÇSUZ. H1 ve H3 için: EŞDEĞER; aralık 0'ı dışlıyor ve
+$|\hat\theta|\ge\delta$ ise ETKİ ($\pm$); ETKİ VAR, KÜÇÜK; aksi hâlde SONUÇSUZ.
+
+\paragraph{Temiz doğruluk karıştırıcısı.} Hücreleri arasındaki ortalama temiz doğruluğun en büyük ikili
+farkı 3 puanı aşan bir karşıtlık bayraklanır. Bayraklı bir etiket değiştirilmeden raporlanır ve
+işaretlenir; S2, karşıtlığı karşıtlıktaki tüm modellerin doğru sınıfladığı görüntülerde yeniden hesaplar.
+İkisi de bir etiketi değiştirmez.
+
+\paragraph{Duyarlılık.} İki aşamalı yüzdelik bootstrap'ı, kalibrasyonda kullanılan seed 1 modelleri
+olmadan karşıtlıkları, $\delta=2$ ve $\delta=5$'teki etiketleri ve logit ölçeğinde H3'ü raporluyoruz.
+Bunların hiçbiri doğrulayıcı bir etiketi değiştirmez.
+
+% ======================================================================
+\section{Ön kayıt, sapmalar ve hesaplama}\label{sec:setup}
+
+Tasarım, hipotezler, karar kuralları, kalibrasyon kuralları, kapılar ve dışlama kuralları herhangi bir model
+eğitilmeden önce donduruldu (git etiketi \texttt{prereg-v1}); iki keşifsel ek (veri kümeleri arası
+tekrarlar ve yeni eğitim gerektirmeyen analizler) herhangi bir test görüntüsü okunmadan önce donduruldu:
+birincisi Faz 3'ten önce, ikincisi (SVHN ve CIFAR-100'ün yeniden alınması) Faz 3 sırasında. O sırada
+CIFAR-10 attack-val yönleri biliniyordu; ek bunu açıkça belirtir. Bütçe ilk eğitim koşusundan önce
+kilitlendi: $E={}${{budget_lock.E}}, $S={}${{budget_lock.S}} ve {{budget_lock.T_max_hours}} GPU saatlik bir
+üst sınır. Her sapma tarih ve gerekçesiyle kaydedildi (Ek~\ref{app:deviations}). En önemlisi (DV25),
+herhangi bir test görüntüsü okunmadan önce hesaplama gerekçesiyle alınan bir kapsam daraltmasıdır: yeniden
+başlatma dizisi $\{1,3\}$'e kısaltıldı, test alt kümesi {{p4.n_images}} sınıf dengeli görüntüye indirildi;
+worst-of-$k$ konumları, test verisinde Bai tarzı protokol, temiz doğruluk karıştırıcısı için checkpoint
+eşleme analizi (S1), doğal örtme ve birkaç keşifsel eğitim koşulmadı. Faz~2'de iki kapı başarısız olunca
+(G3 yeniden başlatmalar, G6 Bai tarzı yön) hata kontrol listesi bir hata bulmadı ve çalışma, ön kaydın
+öngördüğü gibi değiştirilmemiş saldırıyla sürdü (DV27). Ön kayıt bazı onay adımlarını yazarlara vermişti;
+bu adımlar projede kullanılan yapay zekâ asistanına devredildi ve asistan önceden yazılmış varsayılan
+kuralları uyguladı (bkz. yapay zekâ kullanım beyanı). Her faz, ayrı bir yapay zekâ ajanı örneğinin yaptığı
+bağımsız ve salt okunur bir denetimle bitti; denetim raporları birebir saklanır.
+
+\paragraph{Donanım ve hesaplama.} Tüm deneyler tek bir dizüstü GPU'sunda (NVIDIA RTX 4050, 6 GB) koşuldu.
+Şimdiye kadarki toplam GPU süresi en fazla {{compute.total}} saattir (izlenen duvar saati süresinden üst
+sınır); üst sınır {{compute.tmax}} saattir.
+
+% ======================================================================
+\section{Sonuçlar}\label{sec:results}
+
+\subsection{Temiz doğruluk ve karıştırıcı bayrağı}
+Tablo~\ref{tab:clean}, hücre başına temiz doğruluğu ve ASR'yi verir. ResNet hücreleri tam test kümesinde
+\%{{clean.full.R-A}}--{{clean.full.R-B}} temiz doğruluğa ulaşır. A tarifiyle eğitilmiş ViT çok daha
+düşüktür (tam test kümesinde \%{{clean.full.V-A}}); B tarifiyle bu değer \%{{clean.full.V-B}} olur.
+Değerlendirme alt kümesinde en büyük ikili fark H1--H3 ailesinde {{clean.sub.flag.h123}} puan, H4 ailesinde
+{{clean.sub.flag.h4}} puandır (10.000 görüntülük tam test kümesinde {{clean.full.flag.h123}} ve
+{{clean.full.flag.h4}} puan); bu yüzden iki aile de bayraklıdır. A tarifiyle iki kat uzun eğitim
+(V-A-long) ViT'in temiz doğruluğunu artırmadı (\%{{clean.full.V-A-long}}).
+
+\begin{table}[t]
+\centering\small
+\caption{Hücre başına temiz doğruluk ve saldırı başarı oranı (ortalama $\pm$ seed SS). $c^*$ = s{{p4.c_star}}a'da
+ASR; iki kaybın en iyisi; {{p4.n_images}} görüntülük test alt kümesinin başlangıçta doğru sınıflanan
+görüntüleri üzerinden.}\label{tab:clean}
+{{table.clean}}
+\end{table}
+
+\subsection{Saldırı kalibrasyonu ve geçerlilik kapıları}
+Tablo~\ref{tab:gates} kapıları özetler. Yama boyutu, adım ve gürültü kapıları geçti; gradyansız arama hiçbir
+hücrede gradyan saldırısını geçmedi (G5); dolayısıyla gradyan maskelemeye ilişkin bir işaret bulmadık. İki
+kapı başarısız oldu. G3: yeniden başlatma sayısını iki katına çıkarmak attack-val ASR'sini en fazla
+{{p2.G3.max}} puan artırdı; bu yüzden ASR, daha güçlü bir saldırgan için bir alt sınırdır (buna
+Bölüm~\ref{sec:robust}'te dönüyoruz). G6: Gu tarzı yön tuttu (kandırma oranı V-B \%{{p2.G6.gu.VB}}, R-B
+\%{{p2.G6.gu.RB}}), ancak Bai tarzı kontrol anlamlı biçimde değerlendirilemedi; çünkü iki model de tabandaydı
+(dayanıklı doğruluk \%{{p2.G6.bai.VB}} ve \%{{p2.G6.bai.RA}}). Bu, saldırısı kara kutu olan
+\citet{bai2021transformers}'ın bildirdiği yöne karşı bir kanıt değildir. % C03
+
+\begin{table}[t]
+\centering\small
+\caption{Attack-val üzerinde ön kayıtlı geçerlilik kapıları (seed 1 modelleri, {{p2.n_images}} görüntü).}\label{tab:gates}
+{{table.gates}}
+\end{table}
+
+\subsection{Doğrulayıcı hipotezler}
+Tablo~\ref{tab:conf} ve Şekil~\ref{fig:cells}--\ref{fig:contrasts}, $c^*$'deki (s{{p4.c_star}}a) sonuçları
+verir.
+
+\textbf{H1 (mimari).} ViT, ResNet'ten daha kırılgandı: $\hdA={}${{p4.H1.theta}} puan, \%98,33 GA
+{{p4.H1.ci}}, etiket {{p4.H1.label}}. Etki iki tarifte de vardır: basit etki A tarifinde
+{{p4.simple.VA-RA.est}}, B tarifinde ise {{p4.simple.VB-RB.est}} olarak bulundu (\%95 GA'lar).
+
+\textbf{H2 (tarif).} B tarifi ASR'yi düşürdü: $\hdR={}${{p4.H2.theta}} puan, GA {{p4.H2.ci}}, etiket
+{{p4.H2.label}}. Mutlak değerce mimari etkisinden büyüktür. Basit etkiler ResNet için
+{{p4.simple.RB-RA.est}}, ViT için ise {{p4.simple.VB-VA.est}} olarak bulundu.
+
+\textbf{H3 (etkileşim).} $\hdI={}${{p4.H3.theta}} puan, GA {{p4.H3.ci}}, etiket {{p4.H3.label}}. Nokta
+tahmini B tarifinin mimari farkını daralttığını söyler; ancak aralık sıfırı içerir ve bir etkileşim iddia
+etmiyoruz. Logit ölçeğinde de aralık sıfırı içerir ({{p4.H3logit.est}}).
+
+Üç etiket de temiz doğruluk bayrağı taşır. Tüm modellerin doğru sınıfladığı görüntülerde (S2) mimari ve
+tarif etkileri işaretlerini ve büyüklüklerini korur ({{p4.s2.H1.est}} ve {{p4.s2.H2.est}}); dolayısıyla
+mimari etkisi yalnızca ViT'in saldırıdan önce daha fazla görüntüyü yanlış sınıflamasıyla açıklanamaz. S2
+karıştırıcıyı ortadan kaldıramaz: temiz doğruluğu daha düşük bir model, doğru sınıfladığı görüntülerde de
+daha az dayanıklı bir karar fonksiyonuna sahip olabilir.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{$c^*$'de ön kayıtlı hipotezler. Tahminler ASR puanı olarak GA'larıyla; $^\dagger$ = temiz doğruluk
+bayraklı. S2: ortak doğru görüntüler, \%95. 2R: iki kat yeniden başlatma (duyarlılık, DV27c).}\label{tab:conf}
+{{table.confirmatory}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+{{fig.cells}}
+\caption{Hücre başına $c^*$'de ASR. Noktalar bağımsız eğitilmiş modellerdir (daireler: ResNet-18, üçgenler:
+ViT); çubuklar hücre ortalamalarıdır.}\label{fig:cells}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+{{fig.contrasts}}
+\caption{Aralıklarıyla karşıtlık tahminleri (doğrulayıcı \%98,33, diğerleri \%95). Siyah: birincil analiz;
+kareler: iki kat yeniden başlatma; üçgenler: ortak doğru görüntüler (S2). Noktalı çizgiler $\pm\delta$'yı
+gösterir.}\label{fig:contrasts}
+\end{figure}
+
+\subsection{İkincil analizler}
+\textbf{H4 (CutMix).} B tarifi içinde CutMix yerine mixup kullanmak iki mimarinin de ASR'sini artırdı:
+$\hdC={}${{p4.H4.theta}} puan, \%95 GA {{p4.H4.ci}}, etiket {{p4.H4.label}}. Dolayısıyla CutMix, tarif
+etkisinin büyük bir parçasıdır; bu, \citet{bai2021transformers}'ın artırım ablasyonuyla uyumludur. % C02
+
+\textbf{H5 (hizalama).} Izgaraya hizalı yamaların ViT için daha önemli olacağını öngörmüştük. Tahmin diğer
+taraftaydı: $\hdL={}${{p4.H5.theta}} puan, GA {{p4.H5.ci}}, etiket {{p4.H5.label}}. Bunu ``bu saldırı
+altında reddedildi'' diye yazıyoruz: Bölüm~\ref{sec:robust}, adım boyunun hizalı ViT saldırısını
+kaydırılmış olandan daha fazla sınırladığını gösterir; bu da $\dL$'yi öngörünün aleyhine yanlı kılar.
+
+\textbf{Tarifi eşlenmiş ve eşlenmemiş karşılaştırmalar.} Ortak doğru görüntülerdeki Gu tarzı kandırma oranı,
+tarif eşlendiğinde \citet{gu2022vitpatch}'ın yönünü yeniden üretir: V-B ile R-B arasında
+{{p4.gu.VB-RB.est}} puan. Tarif eşlenmediğinde yön tersine döner: V-B (ViT tarzı tarif) ile R-A (CNN
+tarzı tarif) arasındaki fark {{p4.gu.VB-RA.est}} puandır; yani ViT daha dayanıklı görünür. Bu,
+\citet{bai2021transformers}'ın eşlenmemiş düzeneğine benzeyen karşılaştırmadır. % C01, C06, C07
+Bizim modellerimizde ViT--CNN karşılaştırmasının işaretini tarif belirler.
+
+\subsection{Sonuçların sağlamlığı}\label{sec:robust}
+\textbf{Daha fazla yeniden başlatma.} Dört doğrulayıcı hücrenin tüm seed'lerine üç yeniden başlatma eklemek
+(2R, DV27c) hiçbir etiketi değiştirmedi: H1 {{sg3b.H1.est}} ({{sg3b.H1.label}}), H2 {{sg3b.H2.est}}
+({{sg3b.H2.label}}), H3 {{sg3b.H3.est}} ({{sg3b.H3.label}}); tahminler sırasıyla {{sg3b.H1.shift}},
+{{sg3b.H2.shift}} ve {{sg3b.H3.shift}} puan kaydı.
+
+\textbf{Daha küçük adım boyu (keşifsel, attack-val, seed 1).} Adım boyunu yarıya indirmek ViT hücrelerinin
+ASR'sini artırdı, ResNet hücrelerini ise bir puandan az değiştirdi (Tablo~\ref{tab:xalpha}). Mimari
+karşıtlığı s4a'da H1 yönünde {{xalpha.s4a.shift.d_arch}} puan kaydı. Dolayısıyla ViT ASR'leri bir alt
+sınırdır ve mimari etkisi, bir yanlılık varsa, eksik tahmin edilmektedir. V-A için kazanç hizalı yerleşimde
+({{xalpha.s4a.V-A.diff}} puan) kaydırılmış yerleşimdekinden ({{xalpha.s4o.V-A.diff}}) çok daha büyüktü; bu
+da H5 öngörüsünün aleyhine çalışır. Bunlar tek seed'li attack-val sayılarıdır; hiçbir etiketi değiştirmez.
+
+\begin{table}[t]
+\centering\small
+\caption{Adım boyu yarıya indirildiğinde attack-val ASR'sindeki değişim ($\alpha=0{,}025$ ve 0,05; seed 1
+modelleri; keşifsel) ve bunun karşıtlıklarda yol açtığı kayma.}\label{tab:xalpha}
+{{table.xalpha}}
+\end{table}
+
+\textbf{Diğer duyarlılık analizleri.} Kalibrasyonda kullanılan seed 1 modelleri çıkarıldığında H1--H3
+tahminleri sırasıyla {{p4.noseed1.H1.est}}, {{p4.noseed1.H2.est}} ve {{p4.noseed1.H3.est}} olur; etiketler aynı kalır.
+$\delta=2$ veya $\delta=5$ ile etiketler değişmez ({{p4.H1.delta2}}/{{p4.H1.delta5}},
+{{p4.H2.delta2}}/{{p4.H2.delta5}}, {{p4.H3.delta2}}/{{p4.H3.delta5}}). İki aşamalı yüzdelik aralıklar,
+beş seed ile beklendiği gibi daha dardır (H3: {{p4.twostage.H3.ci}}). H3'ün bazı ikincil analizleri sıfırı
+dışlar (S2: {{p4.s2.H3.est}}); ön kayıtlı ifade kuralı gereği doğrulayıcı ifade ``H3 sonuçsuz'' olarak
+kalır.
+
+\subsection{Keşifsel analizler}
+\textbf{Daha uzun ViT eğitimi (X0).} V-A-long eksi V-A {{x0.L1.est}} puandır (\%95; {{x0.L1.label}}).
+Dolayısıyla ana karşıtlıkların A tarifi altında ViT'in eğitim süresine duyarlı olup olmadığı
+belirlenemedi; nokta tahmini sıfıra yakındır.
+
+\textbf{Yamanın yerleştiği yer (X3b).} Şekil~\ref{fig:location}, $c^*$'deki ASR'yi yama merkezinin görüntü
+merkezine uzaklığına göre ayırır (izin verilen tüm köşelerin çeyreklikleri). ResNet ASR'si uzaklıkla dik
+biçimde düşer (merkeze en yakın ve en uzak çeyrekte sırasıyla R-A: \%{{x3b.R-A.b0}} ve \%{{x3b.R-A.b3}};
+R-B: \%{{x3b.R-B.b0}} ve \%{{x3b.R-B.b3}}); ViT ASR'si ise neredeyse düzdür (V-A: \%{{x3b.V-A.b0}} ve
+\%{{x3b.V-A.b3}}; V-B: \%{{x3b.V-B.b0}} ve \%{{x3b.V-B.b3}}). Dolayısıyla mimari farkı merkezî
+yamalarda küçük, çevresel yamalarda büyüktür. Akla yatkın bir okuma şudur: ResNet çoğunlukla CIFAR-10
+nesnelerinin genellikle bulunduğu merkezdeki kanıta dayanır; ViT'in genel dikkat mekanizması ise herhangi
+bir yerdeki yamanın sınıf token'ını etkilemesine izin verir. Bu mekanizmayı sınamadık.
+
+\begin{figure}[t]
+\centering
+{{fig.location}}
+\caption{Yama merkezinin görüntü merkezine uzaklığına göre $c^*$'de ASR (keşifsel, ekte ön kayıtlı).
+Daireler: ResNet-18; üçgenler: ViT; düz: A tarifi; kesikli: B tarifi.}\label{fig:location}
+\end{figure}
+
+\textbf{Hangi görüntüler kırılıyor (X3a).} Aynı hücrenin modelleri büyük ölçüde aynı görüntüleri kırar
+(kırılan kümelerin Jaccard indeksi: R-A {{x3a.within.R-A}}, V-A {{x3a.within.V-A}}); ancak aynı tarifle
+eğitilmiş bir ResNet ile bir ViT çok daha az görüntüyü paylaşır (R-A/V-A {{x3a.between.R-A|V-A}}, R-B/V-B
+{{x3a.between.R-B|V-B}}). İki aile yalnızca farklı derecede değil, farklı görüntülerde kırılgandır.
+
+\textbf{Etkileşimin ölçeği (X3c).} Probit ölçeğinde etkileşimin tahmini ve \%95 GA'sı {{x3c.est}}; bu aralık da sıfırı
+içerir.
+
+\subsection{Başka veri kümelerinde tekrar}
+$2\times2$ tasarımın hücre başına üç seed'li iki keşifsel tekrarı, ana sonuçlar bilinmeden önce ön kayda
+alındı: CIFAR-100 \citep{krizhevsky2009cifar} (X1) ve SVHN \citep{netzer2011svhn} (X8). Tablo~\ref{tab:xrep}, bunların karşıtlıklarını CIFAR-10 ile
+karşılaştırır. ASR düzeyleri veri kümeleri arasında karşılaştırılmaz; yalnızca her karşıtlığın yönü
+karşılaştırılır.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Veri kümeleri arası tekrar (keşifsel, \%95 GA'lar, hücre başına üç seed). Her girdi: tahmin, GA,
+etiket; CIFAR-10 yönüyle uyum.}\label{tab:xrep}
+{{table.xrep}}
+\end{table}
+
+İki tekrarın tam sonuçları Ek~\ref{app:xrep}'te verilir; burada özetliyoruz. CIFAR-100'de üç karşıtlığın
+işareti de CIFAR-10 ile aynıdır (mimari: {{x1.arch.est}}, tarif: {{x1.rec.est}}, etkileşim: {{x1.int.est}}).
+ViT tarzı B tarifi ViT ile ResNet arasındaki farkı daraltır; ancak tarif etkisinin nokta tahmini mimari
+etkisininkinden büyük değildir. SVHN'de de üç karşıtlığın işareti aynıdır; ancak üçü de neredeyse tamamen
+A tarifli ViT'ten gelir. Bu model SVHN'yi zayıf öğrendi (temiz doğruluk: \%{{x8.clean.V-A}}) ve ASR değeri
+tavana yakındır (\%{{x8.asr.V-A}}); B tarifinde mimari farkı saptanamaz ({{x8.simple.VB-RB.est}}). Saldırı
+kontrolleri: restart sayısını iki katına çıkarmak attack-val ASR'sini CIFAR-100'de dört hücrenin
+{{x1.xt.restart.n}} tanesinde (en çok {{x1.xt.restart.max}} puan), SVHN'de ise {{x8.xt.restart.n}} tanesinde
+(en çok {{x8.xt.restart.max}} puan) bir puandan fazla artırdı; CIFAR-10'da da durum buna benzerdi.
+
+\textbf{Veri kümeleri arasında.} X ailesinde 13 betimleyici $p$ değeri vardır. Holm düzeltmesinden sonraki
+değerler CIFAR-100 için şöyledir: mimari {{xholm.x1.arch}}, tarif {{xholm.x1.rec}}, etkileşim
+{{xholm.x1.int}}, logit etkileşimi {{xholm.x1.int_logit}}. SVHN için: mimari {{xholm.x8.arch}}, tarif
+{{xholm.x8.rec}}, etkileşim {{xholm.x8.int}}, logit etkileşimi {{xholm.x8.int_logit}}. Hiçbir karar bir $p$
+eşiğine dayanmaz. Her karşıtlık iki karşılaştırmada da ``aynı yön'' etiketini aldığı için ön kayıtlı kural
+şu keşifsel cümleye izin verir: test ettiğimiz üç $32\times32$ veri kümesinde (SVHN'de yatay çevirmesiz
+tariflerle) mimari etkisi, tarif etkisi ve ASR ölçeğindeki etkileşim aynı yöndedir. Mimari etkisi için bu
+uyum kısmen ortak bir saldırı artefaktını yansıtabilir: $\alpha$, $K$ ve $R$ yalnızca CIFAR-10'da kalibre
+edildi, ASR'ler alt sınırdır ve bu yanlılık ViT için daha büyüktür (Bölüm~\ref{sec:limitations}). Her veri
+kümesinin saldırı kontrolleri yukarıda ve Ek~\ref{app:xrep}'te verilmiştir. SVHN çekinceleri üç
+karşıtlığın hepsi için geçerlidir. Logit ölçeğindeki etkileşimin işareti, üç seed ile CIFAR-10 ile
+karşılaştırılamadı (CIFAR-100 için {{x1.intlogit.sign}}, SVHN için {{x8.intlogit.sign}}); CIFAR-10'un logit
+aralığı da sıfırı içerir. İki sonuç aynı biçimde tekrarlanmaz. B tarifinde ViT ile ResNet arasındaki fark
+CIFAR-10'da {{p4.simple.VB-RB.est}}, CIFAR-100'de {{x1.simple.VB-RB.est}}, SVHN'de ise
+{{x8.simple.VB-RB.est}} puandır; yani SVHN istisnadır. Tarif etkisi mimari etkisinden yalnızca CIFAR-10'da
+büyüktür.
+
+% ======================================================================
+\section{Tartışma}\label{sec:discussion}
+
+\paragraph{Tarif literatürü uzlaştırabilir.} Mimarileri eşlenmiş ve tek saldırılı tek bir deneyde, önceki
+çalışmalarda bildirilen iki yönü de gözlüyoruz. Tarif eşlendiğinde ViT daha kırılgandır;
+\citet{gu2022vitpatch} DeiT tarzı eğitimle bunu bulmuştu. Tarif eşlenmediğinde, yani ViT tarzı tarifle
+eğitilmiş bir ViT, CNN tarzı tarifle eğitilmiş bir CNN ile karşılaştırıldığında, ViT daha dayanıklı görünür;
+bu, \citet{bai2021transformers}'ın eşlenmemiş karşılaştırmasındaki yöndür. % C01, C06, C07
+CIFAR-10'da tarif etkisi mimari etkisinden büyüktür ve bunun büyük bir kısmını CutMix taşır. Dolayısıyla tarifi kontrol
+etmeyen bir ``ViT'e karşı CNN'' karşılaştırması çoğunlukla tarifi ölçer. Bu sıralama
+tekrarlanmadı: CIFAR-100'de mimari etkisinin nokta tahmini daha büyüktür, SVHN'de ise ikisi yaklaşık
+eşittir. B tarifinde ViT ile ResNet arasındaki fark CIFAR-10'da {{p4.simple.VB-RB.est}}, CIFAR-100'de
+{{x1.simple.VB-RB.est}} puandı; SVHN'de ise saptanamadı ({{x8.simple.VB-RB.est}}).
+
+\paragraph{Etkileşimin söyledikleri.} Etkileşimin nokta tahmini, daha güçlü tarifin ViT'e ResNet'ten daha
+çok yardım ettiğini düşündürür; ancak doğrulayıcı (\%98,33) aralık sıfırı içerir; \%95 aralığı ise sıfırı dışlar. Tarif etkisinin mimariye bağlı
+olduğunu iddia etmiyoruz. Keşifsel CIFAR-100 tekrarında etkileşimin aralığı sıfırı aynı işaretle dışlar
+(tahmin: {{x1.int.est}}). SVHN'de de ASR ölçeğindeki etkileşim sıfırı dışlar; ancak logit ölçeğindeki
+aralık sıfırı içerir (ön kayıtlı kurala göre ölçeğe bağlı) ve etkileşim tavana yakın A tarifli ViT'ten
+kaynaklanır. Bu, etkileşimi doğrulayıcı
+bir testle sınanmaya değer bir hipotez yapar; H3 etiketini değiştirmez.
+
+\paragraph{Aileler farklı biçimde kırılır.} Keşifsel konum ve örtüşme analizleri, ResNet'in kırılganlığının
+merkezî yamalarda yoğunlaştığını, ViT'in ise her yerde yaklaşık aynı ölçüde kırılgan olduğunu ve iki ailenin
+farklı görüntüleri kırdığını düşündürür. Bu, bir ViT yamasının dikkat yoluyla tüm token'ları
+etkileyebileceği görüşüyle tutarlıdır. Bu analizler keşifsel olduğu için onları gelecekteki çalışmalar için
+hipotez olarak sunuyoruz.
+
+\paragraph{Uygulamaya yönelik öneriler.} Mimarilere ilişkin dayanıklılık iddiaları eğitim tarifini raporlamalı
+ve mimarileri aynı tarif altında karşılaştırmalıdır; bu mümkün değilse tarif bir karıştırıcı olarak
+belirtilmelidir. İki ailenin sıralaması yama konumuna bağlı olduğu için yama değerlendirmeleri yama
+konumunu değiştirmelidir.
+
+% ======================================================================
+\section{Sınırlılıklar}\label{sec:limitations}
+
+\begin{itemize}
+\item \textbf{Ölçek ve genellenebilirlik.} $32\times32$ görüntülerde sıfırdan eğitilmiş bir CNN ve bir ViT;
+sonuçlar ImageNet ölçeğindeki veya önceden eğitilmiş modellere ya da iki ailenin diğer üyelerine
+aktarılamayabilir.
+\item \textbf{Temiz doğruluk.} ViT hücrelerinin, özellikle V-A'nın, temiz doğruluğu çok daha düşüktür. S2 bu
+karıştırıcıyı azaltır ama ortadan kaldırmaz; checkpoint eşleme analizi (S1) koşulmadı. Mimari etkisinin bir
+kısmı genelleme farkından gelebilir. V-A için LR kuralı ızgarasının kenarında durdu; bu yüzden V-A yetersiz
+ayarlanmış olabilir.
+\item \textbf{Saldırı gücü.} G3 başarısız oldu ve daha küçük bir adım boyu ViT ASR'sini artırdı; ASR'ler alt
+sınırdır ve yanlılık ViT için ve hizalı yamalar için daha büyüktür. Bu yanlılık H1 ve H5'in lehine değil,
+aleyhine çalışır.
+\item \textbf{Daraltılmış kapsam (DV25).} Değerlendirme {{p4.n_images}} test görüntüsü kullanır; worst-of-$k$
+konumları, test verisinde Bai tarzı protokol, S1 ve doğal örtme koşulmadı.
+\item \textbf{Tarifler.} A ve B geniş bir uzayda iki noktadır; B bir pakettir ve H4 yalnızca CutMix'i ayırır.
+\item \textbf{Seed'ler ve güç.} Hücre başına beş seed; en düşük güç H3'tedir.
+\item \textbf{Tekrarlar.} X1 ve X8 hücre başına üç seed kullanır ve keşifseldir. CIFAR-10'da olduğu gibi
+ASR'leri alt sınırdır. CIFAR-100'de V-A öğrenme oranı ızgaranın uzantı noktasında ({{x1.lr.VA.sel}}$\times$)
+seçildi; bu yüzden V-A yeterince ayarlanmamış olabilir (ön kayıtlı bir sınırlılık). SVHN'de V-A pilotları
+kararsızdı (0,5$\times$: doğrulama doğruluğu \%{{x8.lr.VA.p05}}; 2$\times$: sonlu sonuç yok). SVHN'de V-A
+hücresi ASR tavanına yakındır ve temiz doğruluğu düşüktür; seed 1 çıkarıldığında SVHN etiketleri sonuçsuz
+olur, bunun bir nedeni de kalan serbestlik derecesinin azlığıdır. Kullanıcı duraklatmalarından sonra üç X
+koşusu varsayılan (belirlenimci olmayan) kipte bir kontrol noktasından sürdürüldü; bunlardan biri $c^*$
+seçiminde kullanılan bir modeldir. Devam eşdeğerliği yalnızca belirlenimci kipte test edilir. SVHN
+tarifleri CIFAR tariflerinden farklıdır (çevirme yok).
+\item \textbf{Eşlemeler.} ``Bir token = $4\times4$ piksel'' Gu tarzı protokolün bizim eşlememizdir, bir
+tekrar değildir. % C37
+\end{itemize}
+
+% ======================================================================
+\section*{Geniş etki beyanı}\label{sec:ethics}
+Bu çalışma, standart bir dijital beyaz kutu saldırısıyla yapılan savunma amaçlı bir dayanıklılık
+değerlendirmesidir. Fiziksel yama tasarlamıyor ve kullanımdaki sistemleri hedeflemiyoruz. Değerlendirme
+düzeneğini ve eğitim kodunu yayımlıyoruz; optimize edilmiş yamaları, saldırıya uğramış görüntüleri ve
+eğitilmiş ağırlıkları yayımlamıyoruz. Tüm veri kümeleri herkese açık araştırma veri kümeleridir; kişisel veri
+toplanmadı.
+Olası bir olumsuz kullanım şudur: hangi eğitim seçimlerinin bir modeli daha kırılgan bıraktığını bilmek,
+bir saldırganın hedef seçmesine yardım edebilir. Bulgularımız, dijital beyaz kutu tehdit modeli altında
+$32\times32$ görüntülerde sıfırdan eğitilmiş küçük modellerle ilgilidir ve pratik mesajları savunma
+yönündedir: eğitim tarifini raporlayın, mimarileri aynı tarifle karşılaştırın ve yamaları birkaç konumda
+değerlendirin.
+
+\section*{Tekrarlanabilirlik beyanı}
+Anonimleştirilmiş ek malzeme şunları içerir: kod, yapılandırmalar ve seed'ler; ön kayıt ve ekleri; sapma
+kaydı; checkpoint SHA256 özetleriyle toplu sonuç dosyaları; kaydedilmiş sonuçlardan her tabloyu ve şekli
+yeniden üreten faz başına birer komut. Kod, değerlendirme sürecinden sonra herkese açık olarak da
+yayımlanacaktır. Bu makaledeki her sayı, kaydedilmiş
+sonuç dosyalarından bir betik tarafından doldurulur.
+
+\section*{Yapay zekâ araçlarının kullanımı}
+Uygulama, analiz betikleri, denetim ve taslak yazımı için, yukarıda açıklanan ön kayıtlı kurallar
+çerçevesinde bir yapay zekâ kodlama asistanı kullanıldı. İçerikten yazarlar sorumludur. % docs/ai_use_statement.md
+
+\bibliography{references}
+\bibliographystyle{tmlr}
+
+% ======================================================================
+\appendix
+\section{Tekrarların ayrıntıları}\label{app:xrep}
+Bu ek, Bölüm~\ref{sec:results} ve Tablo~\ref{tab:xrep}'te özetlenen keşifsel tekrarların tam sonuçlarını
+verir.
+
+\textbf{CIFAR-100 (X1).} Üç karşıtlığın işareti de CIFAR-10 ile aynıdır. Tarif eşlendiğinde ViT daha
+kırılgandır: mimari etkisi {{x1.arch.est}} puandır (etiket: {{x1.arch.label}}; CIFAR-10 ile uyum:
+{{x1.arch.pair}}). B tarifi ASR'yi düşürür: {{x1.rec.est}} (etiket: {{x1.rec.label}}; uyum:
+{{x1.rec.pair}}). Etkileşimin \%95 aralığı sıfırı dışlar: {{x1.int.est}} (etiket: {{x1.int.label}};
+uyum: {{x1.int.pair}}). CIFAR-10'da etkileşimin doğrulayıcı \%98,33 aralığı sıfırı içerir; ancak bu uyum
+etiketlerinde kullanılan \%95 düzeyindeki aralığı da sıfırı dışlar (tahmin: {{p4.c95.int.est}}). X1'in
+logit ölçeğindeki aralığı da sıfırı dışlar (etiket: {{x1.intlogit.label}}). Basit etkiler açısından ViT ile
+ResNet arasındaki fark A tarifinde {{x1.simple.VA-RA.est}}, B tarifinde ise {{x1.simple.VB-RB.est}}
+puandır. Yani CIFAR-100'de ViT tarzı B tarifi iki aile arasındaki farkı daraltır. CIFAR-10'dan farklı
+olarak tarif etkisinin nokta tahmini mimari etkisininkinden büyük değildir. Üç çekince vardır. Birincisi,
+temiz doğruluk hücreler arasında en çok {{x1.cleanflag}} puan farklıdır (V-A: \%{{x1.clean.V-A}}, R-A:
+\%{{x1.clean.R-A}}). Karşılaştırılan bütün modellerin doğru sınıflandırdığı görüntülerde (S2)
+karşıtlıkların işareti korunur (mimari: {{x1.s2.arch.est}}, tarif: {{x1.s2.rec.est}}, etkileşim:
+{{x1.s2.int.est}}). İkincisi, G3 kapısının başarısız olduğu CIFAR-10'da olduğu gibi (en büyük restart
+artışı: {{p2.G3.max}} puan), restart sayısını iki katına çıkarmak attack-val ASR'sini dört hücrenin
+{{x1.xt.restart.n}} tanesinde bir puandan fazla artırdı (en çok {{x1.xt.restart.max}} puan). Bu nedenle bu
+ASR'ler alt sınırdır. Üçüncüsü, bunlar hücre başına üç seed ile hesaplanan keşifsel \%95 aralıklardır; X
+ailesindeki Holm düzeltmesi aşağıda verilir. X1, H1--H3 etiketlerini değiştirmez.
+
+\textbf{SVHN (X8).} Üç karşıtlığın işareti burada da CIFAR-10 ile aynıdır: mimari {{x8.arch.est}}
+(etiket: {{x8.arch.label}}), tarif {{x8.rec.est}} (etiket: {{x8.rec.label}}), etkileşim {{x8.int.est}}
+(etiket: {{x8.int.label}}). CIFAR-10 ile yön uyumu sırasıyla şöyledir: {{x8.arch.pair}},
+{{x8.rec.pair}}, {{x8.int.pair}}. Ancak SVHN'de üç karşıtlık da neredeyse tamamen tek bir hücreden gelir. A
+tarifiyle eğitilen ViT, SVHN'yi zayıf öğrendi (temiz doğruluk: \%{{x8.clean.V-A}}; diğer hücrelerde
+\%{{x8.clean.R-A}} ile \%{{x8.clean.R-B}} arası) ve ASR değeri tavana yakındır (\%{{x8.asr.V-A}};
+R-A: \%{{x8.asr.R-A}}, R-B: \%{{x8.asr.R-B}}, V-B: \%{{x8.asr.V-B}}). A tarifinde ViT ile ResNet
+arasındaki fark {{x8.simple.VA-RA.est}}, B tarifinde ise {{x8.simple.VB-RB.est}} puandır; ikinci aralık
+sıfırı içerir. Bu, eşdeğerliğin kanıtı değil, kanıt yokluğudur. ResNet'ler arasında B tarifi ASR'yi yalnızca
+{{x8.simple.RB-RA.est}} puan değiştirir; dolayısıyla SVHN'deki tarif etkisi de esas olarak ViT'ten gelir
+(tahmin: {{x8.simple.VB-VA.est}}). Hücre başına üç seed ile bu $t$ tabanlı aralıklar, bir ASR farkının
+alabileceği değer aralığının dışına taşabilir. Logit ölçeğinde etkileşim {{x8.intlogit.est}} olarak
+hesaplanır (etiket: {{x8.intlogit.label}}); ön kayıtlı kurala göre SVHN'deki etkileşim bu nedenle ölçeğe
+bağlıdır. ASR ölçeğindeki büyük etkileşim kısmen tavan etkisini ve V-A'nın seed'ler arası kararsızlığını
+yansıtıyor olabilir. Karşılaştırılan bütün modellerin doğru sınıflandırdığı görüntülerde (S2) işaretler
+korunur (mimari: {{x8.s2.arch.est}}, tarif: {{x8.s2.rec.est}}, etkileşim: {{x8.s2.int.est}}). Seed 1
+çıkarıldığında, yani hücre başına iki seed ile, üç etiket sırasıyla şöyle olur: {{x8.noseed1.arch.label}},
+{{x8.noseed1.rec.label}}, {{x8.noseed1.int.label}}. Serbestlik derecesi bu kadar az olduğunda bu sonuç
+kısmen güç kaybını yansıtır. SVHN saldırı kontrollerinde restart sayısını iki katına çıkarmak attack-val
+ASR'sini dört hücrenin {{x8.xt.restart.n}} tanesinde bir puandan fazla artırdı (en çok
+{{x8.xt.restart.max}} puan); adım sayısını artırmak ise en çok {{x8.xt.steps.max}} puanlık bir değişiklik
+yarattı. SVHN sonucunu bu yüzden şöyle okuyoruz: ViT tarzı tarifle mimari farkı saptanamaz; SVHN'deki üç
+karşıtlık da iyi eğitilememiş A tarifli ViT'e dayanır. SVHN'de iki tarif de yatay çevirme olmadan
+kullanılır (ön kayıtlı).
+
+\section{Ön kayıttan sapmalar}\label{app:deviations}
+Tüm sapmalar ve netleştirmeler tarih, gerekçe ve etkileriyle ek materyaldeki sapma kaydında tutulur.
+Analizi etkileyenler şunlardır: DV13 (bir görüntü için saldırı koşusu başarıdan sonra durur; kesin
+aritmetikte başarı bayraklarını değiştirmez), DV25 (herhangi bir test görüntüsü okunmadan önce hesaplama
+gerekçesiyle kapsam daraltma), DV27 (başarısız G3 ve G6 kapılarından sonra değiştirilmemiş saldırıyla
+devam; 2R yeniden başlatma duyarlılığı), DV28--DV29 (keşifsel ekler olarak eklenen veri kümeleri arası
+tekrarlar), DV32 (Faz 4 denetiminden sonraki raporlama kararları; kaydırılmış yerleşimdeki adım boyu
+kontrolü dahil, ki bu kontrol post hoc'tur) ve DV33 (tekrar etiketlerinin sonuçlarından önce
+netleştirilmesi).
+
+\section{Koşulmayan analizler}\label{app:notrun}
+Hesaplama bütçesi nedeniyle (DV25) aşağıdaki ön kayıtlı analizler koşulmadı; yoklukları görünür olsun diye
+burada adlarıyla verilir: worst-of-$k$ konumları; test verisinde Bai tarzı protokol; S1 checkpoint eşleme
+analizi; doğal örtme; $c^*$ dışındaki yapılandırmalarda H4; ve X2, X5, X6 keşifsel eğitimleri.
+
+\end{document}

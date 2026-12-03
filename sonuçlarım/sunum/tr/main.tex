@@ -1,0 +1,407 @@
+% Türkçe sunum (Beamer, 16:9). Buraya sayı yazılmaz: her sonuç çift süslü parantezli bir anahtar yer
+% tutucusudur ve scripts/build_papers.py tarafından results/ içinden doldurulur (CLAUDE.md kural 2).
+% İngilizce deste (../en/main.tex) ile aynı çerçeveler ve aynı anahtarlar. Anahtardan hemen sonra ek
+% yazılmaz (ünlü uyumu).
+\documentclass[aspectratio=169,11pt,xcolor=table]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,sectionpage=none]{metropolis}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[shorthands=off,turkish]{babel}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage[round]{natbib}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\definecolor{resnet}{HTML}{257DE0}
+\definecolor{vit}{HTML}{F47230}
+\definecolor{ink}{HTML}{23373B}
+\definecolor{soft}{HTML}{EEF4FC}
+\definecolor{warm}{HTML}{FDF0E8}
+\setbeamercolor{alerted text}{fg=vit!85!black}
+\setbeamercolor{block title}{bg=ink!12,fg=ink}
+\setbeamercolor{block body}{bg=ink!4}
+\metroset{block=fill}
+\newcommand{\pending}[1]{\colorbox{red!12}{\textcolor{red!70!black}{\scriptsize\sffamily[#1]}}}
+\newcommand{\dA}{\Delta_{\mathrm{arch}}}
+\newcommand{\hdA}{\hat{\Delta}_{\mathrm{arch}}}
+\newcommand{\dR}{\Delta_{\mathrm{rec}}}
+\newcommand{\hdR}{\hat{\Delta}_{\mathrm{rec}}}
+\newcommand{\dI}{\Delta_{\mathrm{int}}}
+\newcommand{\hdI}{\hat{\Delta}_{\mathrm{int}}}
+\newcommand{\dC}{\Delta_{\mathrm{cm}}}
+\newcommand{\dL}{\Delta_{\mathrm{align}}}
+\newcommand{\R}{\textcolor{resnet}{\textbf{ResNet}}}
+\newcommand{\V}{\textcolor{vit}{\textbf{ViT}}}
+\newcommand{\bignum}[1]{{\fontsize{26}{30}\selectfont\bfseries #1}}
+\newcommand{\src}[1]{\par\vfill{\scriptsize\color{ink!60}#1}}
+
+\title{ViT Yama Saldırılarına Karşı CNN'lerden Gerçekten Daha mı Dayanıklı?}
+\subtitle{Eğitim Tarifi Kontrollü Bir Çalışma}
+\author{[Yazar adı: TODO]}
+\institute{CIFAR-10 üzerinde ön kayıtlı $2\times2$ çalışma; CIFAR-100 ve SVHN tekrarlarıyla}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% ----------------------------------------------------------------------
+\begin{frame}{Soru}
+ViT ve CNN'leri yama saldırılarına (adversarial patch) karşı karşılaştıran yayınlar \alert{çelişiyor}:
+\begin{itemize}
+\item \citet{bai2021transformers}: DeiT-S, ResNet-50'den çok daha dayanıklı; ancak CNN'e transformer
+  veri artırımları verilince fark kapandı ve tersine döndü.
+\item \citet{gu2022vitpatch}: aynı eğitim ayarıyla DeiT \emph{daha savunmasız}.
+\item \citet{fu2022patchfool}, \citet{croce2022interplay}: farklı saldırılar, farklı sonuçlar.
+\end{itemize}
+\medskip
+\begin{block}{Karıştırıcı}
+Karşılaştırılan modeller çoğu zaman \emph{farklı tariflerle} eğitilmişti. Fark mimariden mi, tariften mi
+geliyor?
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Tasarım: mimari $\times$ tarif}
+\centering
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{r|C{0.3\linewidth}|C{0.3\linewidth}}
+ & \textbf{Tarif A} (CNN tarzı) & \textbf{Tarif B} (ViT tarzı, DeiT) \\ \hline
+\R-18 & \cellcolor{soft} R-A & \cellcolor{soft} R-B \\ \hline
+\V{} (eşit parametre) & \cellcolor{warm} V-A & \cellcolor{warm} V-B \\ \hline
+\end{tabular}
+
+\bigskip
+\raggedright\small
+\begin{itemize}
+\item CIFAR-10 üzerinde sıfırdan eğitim; epok sayısı $E={}${{budget_lock.E}}, hücre başına bağımsız
+  eğitilmiş model sayısı $S={}${{budget_lock.S}}. Parametre sayısı: ResNet {{phase0.arch_selection.resnet18_params}},
+  ViT {{phase0.arch_selection.vit_selected_params}}.
+\item A: SGD, kırpma + çevirme. B: AdamW, RandAugment, mixup/CutMix, etiket yumuşatma.
+\item Ek hücreler: B-mix (CutMix $\rightarrow$ mixup, H4 için) ve V-A-long ($2E$ epok, keşifsel).
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Saldırı ve değerlendirme}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\small
+\textbf{Tehdit modeli.} Dijital, beyaz kutu, hedefsiz. $s\times s$ boyutlu bir karenin pikselleri
+serbestçe değiştirilir; konum rastgeledir ama her model için aynıdır.
+
+\medskip
+\textbf{Optimizasyon.} Çapraz entropi ve logit marjı üzerinde işaretli gradyan adımları, float32.
+Adım boyu $\alpha={}${{attack_calibration.alpha}}, adım sayısı $K={}${{attack_calibration.K}}, yeniden başlatma
+$R={}${{attack_calibration.R}}. Hepsi ayrı tutulmuş attack-val kümesinde önceden yazılmış kurallarla seçildi.
+
+\medskip
+\textbf{Ölçü.} Saldırı başarı oranı (ASR): doğru sınıflanan görüntülerden saldırı sonrası yanlış
+sınıflananların payı. Birincil yapılandırma: $c^*={}$s{{p4.c_star}}a.
+\end{column}
+\begin{column}{0.44\textwidth}
+\begin{block}{Test görüntüsünden önce altı geçerlilik kapısı}
+\small
+\begin{itemize}
+\item Gradyan maskeleme belirtisi yok: gradyansız arama saldırıyı hiçbir hücrede geçemedi (G5).
+\item İki kapı başarısız oldu (G3 yeniden başlatma, G6 Bai tarzı kontrol); ikisi de raporlanıyor.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Ön kayıtlı hipotezler ve karar kuralları}
+\small
+\begin{tabular}{lll}
+\toprule
+& Karşıtlık & Öngörü \\
+\midrule
+H1 & mimari ana etkisi $\dA$ & yön yok (literatür çelişkili) \\
+H2 & tarif ana etkisi $\dR$ & tarif B ASR'yi düşürür \\
+H3 & etkileşim $\dI$ & yön yok \\
+H4 & tarif B içinde CutMix $\dC$ & CutMix ASR'yi düşürür (ikincil) \\
+H5 & yama ile token ızgarası hizası $\dL$ & ViT için daha önemli (ikincil) \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\begin{itemize}
+\item En küçük anlamlı etki $\delta=3$ ASR puanı; etiketler arasında \emph{eşdeğer} ve \emph{sonuçsuz}
+  da var.
+\item Aralık = seed varyansı + görüntü bootstrap'ı; H1--H3 için Bonferroni ile \%98,33.
+\item Temiz doğruluk farkı 3 puanı aşarsa etiket işaretlenir, asla değiştirilmez.
+\item Hiçbir model eğitilmeden önce donduruldu (git etiketi \texttt{prereg-v1}).
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Hücre başına sonuçlar}
+\centering
+\begin{minipage}{0.86\textwidth}
+{{fig.cells}}
+\end{minipage}
+\src{Noktalar bağımsız eğitilmiş modellerdir (daireler ResNet-18, üçgenler ViT); çizgiler hücre
+ortalamasıdır. ASR, s{{p4.c_star}}a yapılandırmasında; test görüntüsü sayısı: {{p4.n_images}}.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Bulgu 1: tarif sabitken ViT daha savunmasız}
+\begin{columns}[c]
+\begin{column}{0.42\textwidth}
+\centering
+\bignum{{{p4.H1.theta}}}\\[0.3em]
+ASR puanı, $\hdA$\\
+\%98,33 GA {{p4.H1.ci}}\\[0.5em]
+\alert{\textbf{{{p4.H1.label}}}}
+\end{column}
+\begin{column}{0.54\textwidth}
+\begin{itemize}
+\item Tarif A altında: {{p4.simple.VA-RA.est}}
+\item Tarif B altında: {{p4.simple.VB-RB.est}}
+\item \emph{Tüm} modellerin doğru sınıfladığı görüntülerde (S2): {{p4.s2.H1.est}}
+\item İki kat yeniden başlatmayla: {{sg3b.H1.est}}
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Bulgu 2: tarifin etkisi mimarininkinden büyük}
+\begin{columns}[c]
+\begin{column}{0.42\textwidth}
+\centering
+\bignum{{{p4.H2.theta}}}\\[0.3em]
+ASR puanı, $\hdR$\\
+\%98,33 GA {{p4.H2.ci}}\\[0.5em]
+\alert{\textbf{{{p4.H2.label}}}}
+\end{column}
+\begin{column}{0.54\textwidth}
+\begin{itemize}
+\item Tarif B iki ailenin de ASR değerini düşürüyor: ResNet {{p4.simple.RB-RA.est}}, ViT
+  {{p4.simple.VB-VA.est}}.
+\item Mutlak değerce mimari etkisinden büyük.
+\item \textbf{H4:} CutMix yerine mixup kullanmak ASR değerini {{p4.H4.theta}} puan artırıyor
+  (\%95 GA {{p4.H4.ci}}, {{p4.H4.label}}). Tarif etkisinin büyük bölümünü CutMix taşıyor.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Bulgu 3: eşleşmeyen karşılaştırmada yön tersine dönüyor}
+\small Gu tarzı kandırma oranı (fooling rate); karşılaştırılan iki hücredeki tüm modellerin doğru
+sınıfladığı görüntülerde:
+\bigskip
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\centering
+\textbf{Tarif eşleşmiş}\\ \V{}-B ile \R{}-B\\[0.4em]
+\bignum{{{p4.gu.VB-RB.theta}}}\\[0.2em]
+\%95 GA {{p4.gu.VB-RB.ci}}\\[0.3em]
+ViT \alert{daha savunmasız} görünüyor
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\textbf{Tarif eşleşmemiş}\\ \V{}-B ile \R{}-A\\[0.4em]
+\bignum{{{p4.gu.VB-RA.theta}}}\\[0.2em]
+\%95 GA {{p4.gu.VB-RA.ci}}\\[0.3em]
+ViT \alert{daha dayanıklı} görünüyor
+\end{column}
+\end{columns}
+\bigskip
+\begin{block}{}
+Literatürdeki iki yön de tek bir deneyde ortaya çıkıyor. Hangisini gördüğünüz tarife bağlı.
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Desteklenmeyen ve sonuçsuz kalanlar}
+\textbf{H3, etkileşim:} $\hdI={}${{p4.H3.theta}}, \%98,33 GA {{p4.H3.ci}} $\Rightarrow$
+\alert{{{p4.H3.label}}}.
+\begin{itemize}
+\item Nokta tahmini, tarif B'nin farkı daralttığını düşündürüyor; ama aralık sıfırı içeriyor.
+\item Bazı ikincil analizler sıfırı dışlıyor (S2: {{p4.s2.H3.est}}). Ön kayıttaki ifade kuralına göre
+  iddia ``sonuçsuz'' olarak kalıyor.
+\end{itemize}
+\medskip
+\textbf{H5, hizalama:} {{p4.H5.theta}} puan, \%95 GA {{p4.H5.ci}} $\Rightarrow$ \alert{{{p4.H5.label}}}.
+\begin{itemize}
+\item Bu saldırı altında öngörünün tersi. Daha küçük adım boyu en çok hizalı ViT saldırısına yarıyor;
+  yani yanlılık H5'in \emph{aleyhine} çalışıyor.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Tüm karşıtlıklar ve sağlamlıkları}
+\centering
+\begin{minipage}{0.78\textwidth}
+{{fig.contrasts}}
+\end{minipage}
+\src{Siyah: birincil analiz; kareler: iki kat yeniden başlatma; üçgenler: ortak doğru görüntüler (S2).
+Noktalı çizgiler: $\pm\delta$.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Temiz doğruluk karıştırıcısı}
+\begin{columns}[T]
+\begin{column}{0.46\textwidth}
+\small Temiz doğruluk, tam test kümesi (\%):\par\medskip
+\begin{tabular}{lr}
+\toprule
+R-A & {{clean.full.R-A}} \\
+R-B & {{clean.full.R-B}} \\
+V-A & {{clean.full.V-A}} \\
+V-B & {{clean.full.V-B}} \\
+V-A-long ($2E$) & {{clean.full.V-A-long}} \\
+\bottomrule
+\end{tabular}
+\end{column}
+\begin{column}{0.5\textwidth}
+\small
+\begin{itemize}
+\item En büyük fark (H1--H3): {{clean.full.flag.h123}} puan. Bu yüzden her etiket \alert{işaretli}.
+\item Ortak doğru görüntülerde mimari etkisi sürüyor: {{p4.s2.H1.est}}.
+\item S2 karıştırıcıyı azaltır ama ortadan kaldıramaz. Checkpoint eşleştirme (S1) çalıştırılmadı.
+\item V-A'yı iki kat uzun eğitmek temiz doğruluğunu artırmadı.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Saldırı yeterince güçlü mü?}
+\begin{itemize}
+\item \textbf{İki kat yeniden başlatma} (tüm seed'ler, dört hücre): hiçbir etiket değişmedi. H1--H3
+  tahminlerindeki kayma: {{sg3b.H1.shift}}, {{sg3b.H2.shift}} ve {{sg3b.H3.shift}} puan.
+\item \textbf{Yarım adım boyu} (keşifsel): ViT ASR değeri yükseldi, ResNet ASR değeri az değişti. Mimari
+  karşıtlığı {{xalpha.s4a.shift.d_arch}} puan kaydı; kayma \emph{H1 yönünde}.
+\item \textbf{Gradyansız arama} gradyan saldırısını hiç geçemedi (G5): gradyan maskeleme belirtisi yok.
+\end{itemize}
+\begin{block}{Yorum}
+ViT ASR değerleri alt sınırdır. Mimari etkisi olsa olsa \emph{eksik} tahmin ediliyor.
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Keşifsel: yamanın konumu}
+\centering
+\begin{minipage}{0.86\textwidth}
+{{fig.location}}
+\end{minipage}
+\src{ResNet ASR değeri merkezden uzaklaştıkça düşüyor (R-A: \%{{x3b.R-A.b0}} $\rightarrow$
+\%{{x3b.R-A.b3}}); ViT ASR değeri neredeyse düz (V-A: \%{{x3b.V-A.b0}} $\rightarrow$ \%{{x3b.V-A.b3}}).
+Ön kayıtlı keşifsel analiz; mekanizma test edilmedi.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Keşifsel: iki aile farklı biçimde kırılıyor}
+\begin{itemize}
+\item \textbf{Hangi görüntüler kırılıyor (kırılan kümelerin Jaccard indeksi).} Hücre içinde: R-A
+  {{x3a.within.R-A}}, V-A {{x3a.within.V-A}}. Aynı tarifle eğitilmiş iki aile arasında: R-A/V-A
+  {{x3a.between.R-A|V-A}}, R-B/V-B {{x3a.between.R-B|V-B}}.
+\item İki aile yalnızca farklı derecede değil, \emph{farklı görüntülerde} savunmasız.
+\item \textbf{Daha uzun ViT eğitimi (X0):} V-A-long $-$ V-A = {{x0.L1.est}} ({{x0.L1.label}}). Eğitim
+  süresine duyarlılık belirlenemedi.
+\item \textbf{Probit ölçeğinde etkileşim (X3c):} {{x3c.est}}; bu aralık da sıfırı içeriyor.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Başka veri kümelerinde tekrar (keşifsel)}
+\centering\scriptsize
+{{table.xrep}}
+\src{Hücre başına üç seed, \%95 GA. Veri kümeleri arasında ASR düzeyi değil, yalnızca her karşıtlığın yönü
+karşılaştırılır.}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Sınırlılıklar}
+\begin{itemize}
+\item Bir CNN ve bir ViT; $32\times32$ görüntülerde sıfırdan eğitim. ImageNet ölçeğinde veya önceden
+  eğitilmiş modeller farklı davranabilir.
+\item ViT hücrelerinin, özellikle V-A'nın, temiz doğruluğu çok daha düşük.
+\item ASR değerleri alt sınırdır; yanlılık ViT için daha büyük.
+\item Daraltılmış kapsam (DV25): test görüntüsü sayısı {{p4.n_images}}; en kötü $k$ konum ve doğal
+  örtme (occlusion) analizleri çalıştırılmadı.
+\item A ve B geniş bir uzayda iki noktadır; H4 yalnızca CutMix'i ayırır.
+\item Hücre başına seed sayısı: {{budget_lock.S}}. En düşük güç etkileşimde.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Akılda kalacaklar}
+\begin{enumerate}
+\item Tarif sabit tutulduğunda ViT, yamalara karşı ResNet'ten \alert{daha savunmasızdı}.
+\item Eğitim tarifi ASR değerini \alert{mimariden daha çok} değiştirdi; bunun büyük kısmını CutMix taşıyor.
+\item Eşleşmeyen karşılaştırma \alert{işareti tersine çeviriyor}. Tarifi kontrol etmeyen bir ``ViT mi CNN
+  mi'' karşılaştırması çoğunlukla tarifi ölçer.
+\end{enumerate}
+\bigskip
+\begin{block}{Uygulamaya dönük öneri}
+Eğitim tarifini raporlayın, mimarileri aynı tarifle karşılaştırın ve yamanın konumunu değiştirerek
+deneyin.
+\end{block}
+\end{frame}
+
+% ----------------------------------------------------------------------
+\begin{frame}{Sorumlu araştırma}
+\small
+\begin{itemize}
+\item Standart, dijital, beyaz kutu bir saldırıyla savunma amaçlı değerlendirme. Fiziksel yama yok,
+  konuşlu sistem hedeflenmiyor.
+\item Değerlendirme düzeneği ve eğitim kodu yayımlanıyor; optimize edilmiş yamalar ve saldırıya uğramış
+  görüntüler \emph{yayımlanmıyor}.
+\item Ön kayıt, sapma kaydı ve birebir saklanan denetim raporları. Bu slaytlardaki her sayı kayıtlı sonuç
+  dosyalarından betikle dolduruldu.
+\item Hesaplama: tek dizüstü GPU (RTX 4050, 6 GB); en fazla {{compute.total}} GPU saati.
+\item Uygulama, analiz ve taslak yazımında bir yapay zekâ kodlama asistanı kullanıldı; içerikten yazarlar
+  sorumludur.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[standout]
+Teşekkürler. Sorular?
+\end{frame}
+
+% ====================================================================== yedek
+\appendix
+\begin{frame}{Yedek: doğrulayıcı hipotez tablosu}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+{{table.confirmatory}}
+\src{$^\dagger$ temiz doğruluk işaretli. S2: ortak doğru görüntüler, \%95. 2R: iki kat yeniden başlatma.}
+\end{frame}
+
+\begin{frame}{Yedek: geçerlilik kapıları (attack-val, {{p2.n_images}} görüntü)}
+\centering\small
+{{table.gates}}
+\src{G3: yeniden başlatmayı ikiye katlamak attack-val ASR değerini en fazla {{p2.G3.max}} puan artırdı. G6:
+Gu tarzı yön tuttu; Bai tarzı kontrol tabanda kaldı (dayanıklı doğruluk V-B \%{{p2.G6.bai.VB}}, R-A
+\%{{p2.G6.bai.RA}}).}
+\end{frame}
+
+\begin{frame}{Yedek: adım boyunu yarıya indirmek}
+\centering\small
+{{table.xalpha}}
+\src{Seed 1 modelleri, attack-val, keşifsel. Hiçbir etiketi değiştirmez.}
+\end{frame}
+
+\begin{frame}{Yedek: hücre başına temiz doğruluk ve ASR}
+\centering\scriptsize
+{{table.clean}}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Kaynaklar}
+\tiny
+\bibliographystyle{tmlr}
+\bibliography{references}
+\end{frame}
+
+\end{document}
