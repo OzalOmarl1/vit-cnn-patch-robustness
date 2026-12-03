@@ -1,0 +1,124 @@
+{
+ "runs": [
+  {
+   "cell": "R-A",
+   "slot": 1,
+   "seed_index": 1,
+   "run_id": "x1/train/R-A/s1",
+   "status": "done",
+   "final_val_clean_acc": 0.7777142857142857,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "R-B",
+   "slot": 1,
+   "seed_index": 1,
+   "run_id": "x1/train/R-B/s1",
+   "status": "done",
+   "final_val_clean_acc": 0.7742857142857142,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "V-A",
+   "slot": 1,
+   "seed_index": 1,
+   "run_id": "x1/train/V-A/s1",
+   "status": "done",
+   "final_val_clean_acc": 0.5111428571428571,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "V-B",
+   "slot": 1,
+   "seed_index": 1,
+   "run_id": "x1/train/V-B/s1",
+   "status": "done",
+   "final_val_clean_acc": 0.6894285714285714,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "R-A",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "x1/train/R-A/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.7817142857142857,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "R-B",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "x1/train/R-B/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.7754285714285715,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "V-A",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "x1/train/V-A/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.5228571428571429,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "V-B",
+   "slot": 2,
+   "seed_index": 2,
+   "run_id": "x1/train/V-B/s2",
+   "status": "done",
+   "final_val_clean_acc": 0.6777142857142857,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "R-A",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "x1/train/R-A/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.7805714285714286,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "R-B",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "x1/train/R-B/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.774,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "V-A",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "x1/train/V-A/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.5028571428571429,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  },
+  {
+   "cell": "V-B",
+   "slot": 3,
+   "seed_index": 3,
+   "run_id": "x1/train/V-B/s3",
+   "status": "done",
+   "final_val_clean_acc": 0.6788571428571428,
+   "seed_role": "main",
+   "broken_rule": "nonfinite loss or final val-clean < 10%"
+  }
+ ]
+}

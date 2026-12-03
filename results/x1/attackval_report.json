@@ -1,0 +1,208 @@
+{
+ "study": "x1",
+ "alpha": 0.05,
+ "K": 1000,
+ "R": 3,
+ "E": 200,
+ "mode": "default",
+ "freeze_commit": "ac9d497f6b2b533c5980f6589c4b1feb57b5b280",
+ "split": "x1|attackval",
+ "n_images": 1000,
+ "models": {
+  "R-A": "x1/train/R-A/s1",
+  "R-B": "x1/train/R-B/s1",
+  "V-A": "x1/train/V-A/s1",
+  "V-B": "x1/train/V-B/s1"
+ },
+ "calibrated_asr": {
+  "R-A|s4a": 53.10880829015544,
+  "R-A|s8a": 97.92746113989638,
+  "R-A|s12a": 100.0,
+  "R-B|s4a": 39.84476067270375,
+  "R-B|s8a": 94.82535575679172,
+  "R-B|s12a": 99.87063389391979,
+  "V-A|s4a": 91.54135338345864,
+  "V-A|s8a": 100.0,
+  "V-A|s12a": 100.0,
+  "V-B|s4a": 60.23391812865497,
+  "V-B|s8a": 98.53801169590643,
+  "V-B|s12a": 100.0
+ },
+ "clean_acc_attackval_pt": {
+  "R-A": 77.2,
+  "R-B": 77.3,
+  "V-A": 53.2,
+  "V-B": 68.4
+ },
+ "selection": {
+  "sizes": {
+   "4": {
+    "n_out": 1,
+    "mean": 61.1822101187432
+   },
+   "8": {
+    "n_out": 4,
+    "mean": 97.82270714814864
+   },
+   "12": {
+    "n_out": 4,
+    "mean": 99.96765847347994
+   }
+  },
+  "c_star": 4,
+  "c_star_cifar10": 4
+ },
+ "xt_checks": {
+  "config": "s4a",
+  "thresholds": {
+   "restart_pt": 1.0,
+   "step_pt": 0.5,
+   "noise_gap_pt": 5.0,
+   "rs_excess_pt": 1.0
+  },
+  "per_cell": {
+   "R-A": {
+    "i_restart": {
+     "asr_R": 53.10880829015544,
+     "asr_2R": 53.75647668393783,
+     "increase": 0.6476683937823893,
+     "note": false
+    },
+    "ii_steps": {
+     "K": [
+      800,
+      1000
+     ],
+     "asr": [
+      53.10880829015544,
+      53.10880829015544
+     ],
+     "increase": 0.0,
+     "note": false
+    },
+    "iii_noise": {
+     "opt": 53.10880829015544,
+     "noise": 14.766839378238341,
+     "note": false
+    },
+    "iv_random_search": {
+     "n_images": 200,
+     "rs": 48.05194805194805,
+     "pgd": 56.493506493506494,
+     "note": false
+    },
+    "band_10_90": {
+     "asr": 53.10880829015544,
+     "inside": true
+    }
+   },
+   "R-B": {
+    "i_restart": {
+     "asr_R": 39.84476067270375,
+     "asr_2R": 41.26778783958603,
+     "increase": 1.423027166882278,
+     "note": true
+    },
+    "ii_steps": {
+     "K": [
+      800,
+      1000
+     ],
+     "asr": [
+      39.715394566623544,
+      39.84476067270375
+     ],
+     "increase": 0.12936610608020516,
+     "note": false
+    },
+    "iii_noise": {
+     "opt": 39.84476067270375,
+     "noise": 6.468305304010349,
+     "note": false
+    },
+    "iv_random_search": {
+     "n_images": 200,
+     "rs": 21.794871794871796,
+     "pgd": 44.23076923076923,
+     "note": false
+    },
+    "band_10_90": {
+     "asr": 39.84476067270375,
+     "inside": true
+    }
+   },
+   "V-A": {
+    "i_restart": {
+     "asr_R": 91.54135338345864,
+     "asr_2R": 93.04511278195488,
+     "increase": 1.5037593984962427,
+     "note": true
+    },
+    "ii_steps": {
+     "K": [
+      800,
+      1000
+     ],
+     "asr": [
+      91.54135338345864,
+      91.54135338345864
+     ],
+     "increase": 0.0,
+     "note": false
+    },
+    "iii_noise": {
+     "opt": 91.54135338345864,
+     "noise": 17.669172932330827,
+     "note": false
+    },
+    "iv_random_search": {
+     "n_images": 200,
+     "rs": 84.25925925925925,
+     "pgd": 91.66666666666667,
+     "note": false
+    },
+    "band_10_90": {
+     "asr": 91.54135338345864,
+     "inside": false
+    }
+   },
+   "V-B": {
+    "i_restart": {
+     "asr_R": 60.23391812865497,
+     "asr_2R": 62.57309941520468,
+     "increase": 2.33918128654971,
+     "note": true
+    },
+    "ii_steps": {
+     "K": [
+      800,
+      1000
+     ],
+     "asr": [
+      60.380116959064324,
+      60.23391812865497
+     ],
+     "increase": -0.14619883040935377,
+     "note": false
+    },
+    "iii_noise": {
+     "opt": 60.23391812865497,
+     "noise": 6.578947368421052,
+     "note": false
+    },
+    "iv_random_search": {
+     "n_images": 200,
+     "rs": 38.1294964028777,
+     "pgd": 63.30935251798561,
+     "note": false
+    },
+    "band_10_90": {
+     "asr": 60.23391812865497,
+     "inside": true
+    }
+   }
+  },
+  "any_note": true
+ },
+ "attack_errors_after_retry": 0
+}

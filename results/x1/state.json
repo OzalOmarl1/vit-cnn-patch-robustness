@@ -1,0 +1,13 @@
+{
+ "status": "done",
+ "E": 200,
+ "mode": "default",
+ "freeze_commit": "ac9d497f6b2b533c5980f6589c4b1feb57b5b280",
+ "S_c": {
+  "R-A": 3,
+  "R-B": 3,
+  "V-A": 3,
+  "V-B": 3
+ },
+ "determinism": "verified"
+}

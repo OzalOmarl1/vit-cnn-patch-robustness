@@ -1,0 +1,13 @@
+{
+ "cell": "R-A",
+ "lr_mult": 1.0,
+ "runs": [
+  "x8/lr/R-A/x1.0",
+  "x8/detgate/R-A/x1.0_rerun"
+ ],
+ "diff_pt": 0.0,
+ "tolerance_pt": 0.1,
+ "weight_linf": 0.0,
+ "mode": "default",
+ "status": "verified"
+}

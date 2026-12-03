@@ -1,0 +1,55 @@
+{
+ "dataset": "cifar100",
+ "url": "https://www.cs.toronto.edu/~kriz/cifar-100-python.tar.gz",
+ "archive_md5": "eb9058c3a382ffc7106e4002c42a8d85",
+ "archive_sha256": "85cd44d02ba6437773c5bbd22e183051d648de2e7d6b014e1ef29b855ba677a7",
+ "files_sha256": {
+  "train": "735e79b04f092ca3d2e6d07f368c0a7d70d48c48d28865950cc24454cf45129b",
+  "test": "4b67687d9933c4db8f0831104447f15b93774f4f464bd0516f0f0f2ac83b7864"
+ },
+ "split_sha256": "b235bb964328867c9cd77b7ebebf8fd7335404361cf44d16bb7caa344b48f92b",
+ "test_subset_sha256": "dde9e208f2877aed42256158542654ba17cf15bdbfb63542310aa45d5c3c045b",
+ "split_sizes": {
+  "train": 45000,
+  "val_clean": 3500,
+  "attack_val": 1000,
+  "occluder_pool": 500
+ },
+ "split_class_counts_min_max": {
+  "train": [
+   450,
+   450
+  ],
+  "val_clean": [
+   35,
+   35
+  ],
+  "attack_val": [
+   10,
+   10
+  ],
+  "occluder_pool": [
+   5,
+   5
+  ]
+ },
+ "xt_iv_subset_sha256": "d8c460cd71075a4d12acf641417c22b63d36a3eeb896bc0c10c3478f70007943",
+ "normalization": {
+  "mean": [
+   0.5073014231050771,
+   0.4867191937380887,
+   0.4413615407295943
+  ],
+  "std": [
+   0.2674210483639392,
+   0.25657866654498596,
+   0.27626810256033246
+  ]
+ },
+ "split_seed": 0,
+ "test_subset_seed": 1,
+ "test_subset_class_counts_min_max": [
+  20,
+  20
+ ]
+}

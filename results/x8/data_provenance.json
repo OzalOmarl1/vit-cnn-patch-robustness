@@ -1,0 +1,42 @@
+{
+ "dataset": "svhn",
+ "freeze_commit": "ac9d497f6b2b533c5980f6589c4b1feb57b5b280",
+ "files_sha256": {
+  "x8_train.npz": "2ae7ed57ea1f4160026de9487b8f16c4ebd18cb2b2b7b2d50836bbf9fe2ab086",
+  "x8_test.npz": "8e9a901e4b028cd4a98a454ac6eabdffd0d2d7c22376ae62b0351ecaf40b6309"
+ },
+ "split_sha256": "ad8267722b4cdb6fd9c7030db748634ec8014ebc3b26b5e8c6aaed04f3823aa5",
+ "test_subset_sha256": "42e7d920c55593a68790caa584908b72f0c73116c1be4e22a40a697529b07c4c",
+ "split_sizes": {
+  "train": 45000,
+  "val_clean": 3500,
+  "attack_val": 1000,
+  "occluder_pool": 500
+ },
+ "train_class_counts": [
+  2948,
+  8782,
+  6635,
+  5309,
+  4606,
+  4186,
+  3426,
+  3379,
+  2954,
+  2775
+ ],
+ "pool_size": 68257,
+ "xt_iv_subset_sha256": "6dfdaeb7bf53c9b71cc843de4e5c50e16074fbbc17b7648ea7e9250a5d47f5dd",
+ "normalization": {
+  "mean": [
+   0.4376255913967826,
+   0.44383715670384144,
+   0.47292851197194535
+  ],
+  "std": [
+   0.1984353803368858,
+   0.2014073022699292,
+   0.1973994317763212
+  ]
+ }
+}
